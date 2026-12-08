@@ -7,7 +7,9 @@ import Supabase
 // ADR 0002 的原則不變：本機是真相，SyncService 負責往上推。這裡只「補本機沒有的」：
 //   - 本機已有的 id 一律不碰：那是手機寫的，本機版本最新（可能還有未推的修改）
 //   - 進行中的散步（ended_at 為 null）不下載：否則網頁版那邊開著的散步會變成手機上的進行中散步
-//   - 伺服器上被刪掉的記錄，本機不跟著刪：要做就得處理分頁不完整時誤刪的風險，留待刪除功能一起設計
+//   - 本機刪了、刪除還沒推上去的散步（PendingDeletion）不下載，否則會「刪了又冒出來」
+//   - 伺服器上被刪掉的記錄（例如在網頁版刪的），本機不跟著刪：手機是唯一寫入端，
+//     刪除也該從手機做；鏡像刪除還得防範下載不完整時誤刪本機資料，風險大於好處
 // 所以這是「只新增」的單向合併，不會覆蓋或刪掉任何本機資料。
 @MainActor
 @Observable
@@ -64,10 +66,16 @@ final class PullService {
         let localPoopIDs = Set(
             try context.fetch(FetchDescriptor<Poop>(predicate: #Predicate { $0.userID == userID })).map(\.id)
         )
+        // 已在本機刪除、但刪除還沒推上去的散步：不能又下載回來
+        let deletedWalkIDs = Set(
+            try context.fetch(FetchDescriptor<PendingDeletion>(predicate: #Predicate { $0.userID == userID }))
+                .map(\.walkID)
+        )
         var walksByID = Dictionary(localWalks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         let now = Date()
-        for remote in remoteWalks where walksByID[remote.id] == nil && remote.endedAt != nil {
+        for remote in remoteWalks
+        where walksByID[remote.id] == nil && remote.endedAt != nil && !deletedWalkIDs.contains(remote.id) {
             let walk = remote.makeWalk(userID: userID)
             // 來自伺服器，本來就在上面了：標成已同步，不然會被當成待推再傳一次
             walk.syncedAt = now
@@ -75,6 +83,7 @@ final class PullService {
             walksByID[walk.id] = walk
         }
         for remote in remotePoops where !localPoopIDs.contains(remote.id) {
+            if let session = remote.sessionID, deletedWalkIDs.contains(session) { continue }
             let poop = remote.makePoop(userID: userID, walk: remote.sessionID.flatMap { walksByID[$0] })
             poop.syncedAt = now
             context.insert(poop)

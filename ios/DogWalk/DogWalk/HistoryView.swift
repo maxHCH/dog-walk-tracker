@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-// 歷史記錄。移植自 web/app/pages/history.vue 的分組列表（M2 第一階段）。
-// 7 天趨勢圖與刪除散步留待下一階段。
+// 歷史記錄。移植自 web/app/pages/history.vue：頂部近 7 天統計，下方依日期分組的列表。
+// 刪除：長按卡片，或進詳情頁按垃圾桶。
 //
 // 跟網頁版最大的差別：資料來源是本機 SwiftData，不是即時查 Supabase。
 // 所以離線也看得到；雲端的舊資料由 PullService 補進本機後，@Query 會自動重繪。
@@ -15,6 +15,11 @@ struct HistoryView: View {
     /// 已結束的散步（進行中的在散步分頁，不列入歷史）
     @Query private var walks: [Walk]
     @Query private var poops: [Poop]
+
+    /// 導覽路徑。自己持有才能在詳情頁刪除時把它退回列表
+    @State private var path: [Walk] = []
+    /// 等待確認刪除的散步
+    @State private var walkToDelete: Walk?
 
     init(userID: UUID) {
         self.userID = userID
@@ -29,7 +34,7 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 Color.cream.ignoresSafeArea()
                 if days.isEmpty {
@@ -39,7 +44,20 @@ struct HistoryView: View {
                 }
             }
             .navigationTitle("歷史記錄")
-            .navigationDestination(for: Walk.self) { WalkDetailView(walk: $0) }
+            .navigationDestination(for: Walk.self) { walk in
+                WalkDetailView(walk: walk) { walkToDelete = walk }
+            }
+            .confirmationDialog(
+                "刪除這次散步與其便便記錄？",
+                isPresented: Binding(get: { walkToDelete != nil }, set: { if !$0 { walkToDelete = nil } }),
+                titleVisibility: .visible,
+                presenting: walkToDelete
+            ) { walk in
+                Button("刪除", role: .destructive) { delete(walk) }
+                Button("取消", role: .cancel) {}
+            } message: { _ in
+                Text("刪除後無法復原，雲端的記錄也會一起刪除。")
+            }
         }
         .task { await store.pull.pullAll(userID: userID, in: context) }
     }
@@ -84,12 +102,18 @@ struct HistoryView: View {
                         .foregroundStyle(Color.muted)
                         .help(error)
                 }
+                WeekStatsCard(walks: walks, poops: poops)
                 ForEach(days) { group in
                     VStack(alignment: .leading, spacing: 10) {
                         dayHeader(group)
                         ForEach(group.walks) { walk in
                             NavigationLink(value: walk) { WalkCard(walk: walk) }
                                 .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button(role: .destructive) { walkToDelete = walk } label: {
+                                        Label("刪除散步", systemImage: "trash")
+                                    }
+                                }
                         }
                         ForEach(group.strayPoops) { poop in
                             HStack {
@@ -109,6 +133,21 @@ struct HistoryView: View {
             .padding(20)
         }
         .refreshable { await store.pull.pullAll(userID: userID, in: context) }
+    }
+
+    private func delete(_ walk: Walk) {
+        walkToDelete = nil
+        if path.contains(walk) {
+            // 從詳情頁刪：先退回列表，等退場動畫結束再刪，
+            // 避免詳情頁還在畫面上時讀到已刪除的資料
+            path.removeAll()
+            Task {
+                try? await Task.sleep(for: .milliseconds(400))
+                store.deleteWalk(walk, in: context)
+            }
+        } else {
+            store.deleteWalk(walk, in: context)
+        }
     }
 
     private func dayHeader(_ group: DayGroup) -> some View {

@@ -157,3 +157,20 @@ final class Poop {
         self.walk = walk
     }
 }
+
+// MARK: - 待同步的刪除
+
+/// 刪除散步的 outbox。本機的 Walk 一刪就沒了，「要去伺服器刪哪一筆」得另外記下來，
+/// 等有網路時由 SyncService 推上去（伺服器端便便由 FK ON DELETE CASCADE 一起清掉）。
+/// 推成功後這筆就移除。PullService 也會參考它，避免把還沒刪掉的雲端記錄又下載回來。
+@Model
+final class PendingDeletion {
+    var walkID: UUID = UUID()
+    var userID: UUID = UUID()
+    var createdAt: Date = Date()
+
+    init(walkID: UUID, userID: UUID) {
+        self.walkID = walkID
+        self.userID = userID
+    }
+}

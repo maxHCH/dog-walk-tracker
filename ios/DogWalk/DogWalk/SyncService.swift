@@ -62,6 +62,8 @@ final class SyncService {
         repeat {
             rerunRequested = false
             do {
+                // 刪除先推：已刪的散步本機已經不在，不會跟下面的 upsert 互相干擾
+                try await pushDeletions(userID: userID, in: context)
                 // 順序不能反：poop_logs.session_id 有 FK 指向 walk_sessions，
                 // 便便先推會因為找不到對應的散步而失敗。
                 try await pushWalks(userID: userID, in: context)
@@ -83,10 +85,30 @@ final class SyncService {
         let poops = (try? context.fetchCount(
             FetchDescriptor<Poop>(predicate: #Predicate { $0.syncedAt == nil && $0.userID == userID })
         )) ?? 0
-        pendingCount = walks + poops
+        let deletions = (try? context.fetchCount(
+            FetchDescriptor<PendingDeletion>(predicate: #Predicate { $0.userID == userID })
+        )) ?? 0
+        pendingCount = walks + poops + deletions
     }
 
     // MARK: - 實作
+
+    private func pushDeletions(userID: UUID, in context: ModelContext) async throws {
+        let pending = try context.fetch(
+            FetchDescriptor<PendingDeletion>(predicate: #Predicate { $0.userID == userID })
+        )
+        guard !pending.isEmpty else { return }
+
+        // 伺服器上本來就沒有（例如離線建立、還沒推過就刪了）也沒關係，delete 不會報錯
+        try await supabase
+            .from("walk_sessions")
+            .delete(returning: .minimal)
+            .in("id", values: pending.map(\.walkID.uuidString))
+            .execute()
+
+        for deletion in pending { context.delete(deletion) }
+        try context.save()
+    }
 
     private func pushWalks(userID: UUID, in context: ModelContext) async throws {
         let pending = try context.fetch(
@@ -109,7 +131,8 @@ final class SyncService {
         // 若直接全部標成已同步，「已結束」這個新狀態就永遠不會被推上去。
         // 所以只標記內容和送出時一模一樣的；被改過的維持待同步，下次再推。
         let now = Date()
-        for (walk, sent) in zip(pending, rows) where WalkRow(walk) == sent {
+        // 也跳過上傳途中被刪掉的（讀已刪除的 model 會出錯）；它的刪除會在下一輪推上去
+        for (walk, sent) in zip(pending, rows) where !walk.isDeleted && walk.modelContext != nil && WalkRow(walk) == sent {
             walk.syncedAt = now
         }
         try context.save()
@@ -132,7 +155,7 @@ final class SyncService {
 
         // 同 pushWalks：上傳途中被改過的不標記，留待下次
         let now = Date()
-        for (poop, sent) in zip(pending, rows) where PoopRow(poop) == sent {
+        for (poop, sent) in zip(pending, rows) where !poop.isDeleted && poop.modelContext != nil && PoopRow(poop) == sent {
             poop.syncedAt = now
         }
         try context.save()

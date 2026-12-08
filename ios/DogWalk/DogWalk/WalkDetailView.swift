@@ -1,4 +1,5 @@
 import MapKit
+import SwiftData
 import SwiftUI
 
 // 單次散步詳情：地圖路線 + 摘要 + 便便 + 備註。網頁版沒有這一頁（只有列表縮圖），
@@ -6,6 +7,8 @@ import SwiftUI
 // 不必再包 UIKit 的 MKMapView。
 struct WalkDetailView: View {
     let walk: Walk
+    /// 按下垃圾桶時呼叫；確認與實際刪除由列表頁負責（它掌握導覽路徑）
+    let onDelete: () -> Void
 
     private var route: [[Double]] { decodeRoute(walk.routeData) }
     private var coordinates: [CLLocationCoordinate2D] {
@@ -13,6 +16,15 @@ struct WalkDetailView: View {
     }
 
     var body: some View {
+        // 已刪除的 model 不能再讀屬性。正常流程會先退回列表才刪，這裡是保險
+        if walk.isDeleted || walk.modelContext == nil {
+            Color.cream.ignoresSafeArea()
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         ZStack {
             Color.cream.ignoresSafeArea()
             ScrollView {
@@ -49,6 +61,15 @@ struct WalkDetailView: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(role: .destructive, action: onDelete) {
+                    Image(systemName: "trash")
+                }
+                .tint(Color.alertRed)
+                .accessibilityLabel("刪除散步")
+            }
+        }
     }
 
     private var title: String {

@@ -22,6 +22,6 @@ struct DogWalkApp: App {
         }
         // 本機資料庫。SwiftData 會自動建檔與做 schema migration，
         // 我們只要宣告有哪些 @Model。
-        .modelContainer(for: [Walk.self, Poop.self])
+        .modelContainer(for: [Walk.self, Poop.self, PendingDeletion.self])
     }
 }

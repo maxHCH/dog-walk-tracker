@@ -79,6 +79,16 @@ final class WalkStore {
         return poop
     }
 
+    /// 刪除一趟散步（連同它的便便）。本機立刻消失，伺服器那邊等同步時刪。
+    func deleteWalk(_ walk: Walk, in context: ModelContext) {
+        guard !walk.isActive else { return }
+        context.insert(PendingDeletion(walkID: walk.id, userID: walk.userID))
+        // Walk.poops 設了 deleteRule: .cascade，便便會一起刪掉
+        context.delete(walk)
+        save(context)
+        push(userID: walk.userID, in: context)
+    }
+
     /// App 被滑掉後重開，但散步還在進行中時呼叫：讀回本機已存的路線與距離，接著記錄。
     /// App 沒在跑的那段時間收不到定位，只能用直線補上（見 LocationService.start）。
     func resumeTrackingIfNeeded(activeWalk: Walk?, in context: ModelContext) {
