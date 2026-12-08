@@ -89,6 +89,20 @@ final class WalkStore {
         push(userID: walk.userID, in: context)
     }
 
+    /// 刪除帳號後清掉這個帳號在手機上的所有資料（散步、便便、待推的刪除、狗名快取）。
+    func wipeLocalData(userID: UUID, in context: ModelContext) {
+        location.stop()
+        do {
+            try context.delete(model: Walk.self, where: #Predicate { $0.userID == userID })
+            try context.delete(model: Poop.self, where: #Predicate { $0.userID == userID })
+            try context.delete(model: PendingDeletion.self, where: #Predicate { $0.userID == userID })
+        } catch {
+            assertionFailure("清除本機資料失敗：\(error)")
+        }
+        save(context)
+        dog.clearCache(userID: userID)
+    }
+
     /// App 被滑掉後重開，但散步還在進行中時呼叫：讀回本機已存的路線與距離，接著記錄。
     /// App 沒在跑的那段時間收不到定位，只能用直線補上（見 LocationService.start）。
     func resumeTrackingIfNeeded(activeWalk: Walk?, in context: ModelContext) {

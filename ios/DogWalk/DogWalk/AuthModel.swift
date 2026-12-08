@@ -53,4 +53,18 @@ final class AuthModel {
     func signOut() async throws {
         try await supabase.auth.signOut()
     }
+
+    /// 永久刪除帳號（App Store 指南 5.1.1(v)）。雲端資料由 Edge Function `delete-account`
+    /// 刪帳號時 cascade 清掉。這一步不登出：呼叫端要先清本機資料，再呼叫 signOutLocally()，
+    /// 否則畫面一跳回登入頁，就沒機會清了。
+    func deleteAccount() async throws {
+        // 不帶 body 時預設就是 POST
+        try await supabase.functions.invoke("delete-account")
+    }
+
+    /// 只清本機 session。帳號刪除後伺服器端的登出必然失敗，所以不打 API。
+    /// authStateChanges 會送出 .signedOut，畫面自動回到登入頁。
+    func signOutLocally() async {
+        try? await supabase.auth.signOut(scope: .local)
+    }
 }
