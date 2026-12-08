@@ -12,7 +12,14 @@ struct ContentView: View {
                 // （對照網頁版在 html 上先鋪奶油色的處理）
                 Color.cream.ignoresSafeArea()
             } else if let userID = auth.userID {
-                WalkView(userID: userID)
+                // 底部分頁：對照網頁版的 BottomNav.vue
+                TabView {
+                    WalkView(userID: userID)
+                        .tabItem { Label("散步", systemImage: "figure.walk") }
+                    HistoryView(userID: userID)
+                        .tabItem { Label("歷史", systemImage: "calendar") }
+                }
+                .tint(Color.walk)
             } else {
                 LoginView()
             }

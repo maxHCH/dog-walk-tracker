@@ -11,11 +11,12 @@ final class WalkStore {
     let sync = SyncService()
     let location = LocationService()
     let dog = DogProfile()
+    let pull = PullService()
     /// 給結束畫面顯示「偵測中…」，也避免重複發出請求
     private(set) var isFetchingWeather = false
 
     /// 沒設定狗狗資料時的預設名字（walk_sessions.dog_name 不可為空）
-    static let fallbackDogName = "我家狗狗"
+    nonisolated static let fallbackDogName = "我家狗狗"
 
     /// 開始散步。回傳新建立的記錄，本機立刻就有完整資料。
     @discardableResult

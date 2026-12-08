@@ -1,0 +1,143 @@
+import MapKit
+import SwiftUI
+
+// 單次散步詳情：地圖路線 + 摘要 + 便便 + 備註。網頁版沒有這一頁（只有列表縮圖），
+// iOS 用原生 MapKit 補上：iOS 17 起 SwiftUI 的 Map 可以直接放 MapPolyline / Marker，
+// 不必再包 UIKit 的 MKMapView。
+struct WalkDetailView: View {
+    let walk: Walk
+
+    private var route: [[Double]] { decodeRoute(walk.routeData) }
+    private var coordinates: [CLLocationCoordinate2D] {
+        route.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
+    }
+
+    var body: some View {
+        ZStack {
+            Color.cream.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if coordinates.count >= 2 {
+                        map
+                    }
+                    summary
+                    if !walk.poops.isEmpty {
+                        section("便便", systemImage: "pawprint.fill") {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(walk.poops.sorted { $0.loggedAt < $1.loggedAt }) { poop in
+                                    HStack {
+                                        PoopPill(poop: poop)
+                                        Spacer()
+                                        Text(poop.loggedAt, format: .dateTime.hour().minute())
+                                            .font(.caption).foregroundStyle(Color.muted)
+                                    }
+                                    if let note = poop.note {
+                                        Text(note).font(.caption).foregroundStyle(Color.muted)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let note = walk.note {
+                        section("備註", systemImage: "note.text") {
+                            Text(note).font(.subheadline).foregroundStyle(Color.ink)
+                        }
+                    }
+                }
+                .padding(20)
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var title: String {
+        walk.startedAt.formatted(.dateTime.month().day().hour().minute()
+            .locale(Locale(identifier: "zh-TW")))
+    }
+
+    // MARK: - 地圖
+
+    private var map: some View {
+        // 不指定鏡頭位置時，Map 會自動縮放到剛好包住所有內容（路線與標記）
+        Map(interactionModes: [.pan, .zoom]) {
+            MapPolyline(coordinates: coordinates)
+                .stroke(Color.walk, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            if let start = coordinates.first {
+                Marker("起點", systemImage: "figure.walk", coordinate: start).tint(Color.walk)
+            }
+            if let end = coordinates.last {
+                Marker("終點", systemImage: "flag.checkered", coordinate: end).tint(Color.clay)
+            }
+        }
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .frame(height: 280)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
+    // MARK: - 摘要
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                tile("時長", formatDuration(walk.durationSec ?? 0), fg: .walk, bg: .walkBg)
+                tile("距離", walk.distanceM.map { formatDistance(Double($0)) } ?? "—", fg: .walk, bg: .walkBg)
+                tile("便便", "\(walk.poops.count) 次", fg: .poop, bg: .poopBg)
+            }
+            HStack(spacing: 8) {
+                if let weather = walk.weather {
+                    badge(weatherText(weather), systemImage: weather.status.symbol, alert: false)
+                }
+                if let energy = walk.energy {
+                    badge(energy.label, systemImage: energy.symbol, alert: energy.isAbnormal)
+                }
+            }
+        }
+    }
+
+    private func weatherText(_ weather: Weather) -> String {
+        var text = weather.status.label
+        if let temp = weather.tempC { text += " \(Int(temp.rounded()))°" }
+        if let humidity = weather.humidity { text += " · 濕度 \(Int(humidity.rounded()))%" }
+        return text
+    }
+
+    // MARK: - 元件
+
+    private func tile(_ title: String, _ value: String, fg: Color, bg: Color) -> some View {
+        VStack(spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(fg.opacity(0.7))
+            Text(value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(fg)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(bg)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func badge(_ text: String, systemImage: String, alert: Bool) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(alert ? Color.alertBg : Color.walkBg)
+            .foregroundStyle(alert ? Color.alertRed : Color.walk)
+            .clipShape(Capsule())
+    }
+
+    private func section<Content: View>(
+        _ title: String, systemImage: String, @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.muted)
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(Color.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+        }
+    }
+}

@@ -14,7 +14,7 @@ import SwiftData
 
 // MARK: - 列舉（對應 web/app/utils 與 database.ts 的 union type）
 
-enum Consistency: String, Codable, CaseIterable {
+nonisolated enum Consistency: String, Codable, CaseIterable {
     case normal, soft, loose, hard
 
     var label: String {
@@ -29,7 +29,7 @@ enum Consistency: String, Codable, CaseIterable {
     var isAbnormal: Bool { self != .normal }
 }
 
-enum PoopColor: String, Codable, CaseIterable {
+nonisolated enum PoopColor: String, Codable, CaseIterable {
     case brown, yellow, black, red
 
     var label: String {
@@ -43,9 +43,18 @@ enum PoopColor: String, Codable, CaseIterable {
     var isAbnormal: Bool { self != .brown }
     /// 黑便／血便屬警訊
     var isCritical: Bool { self == .black || self == .red }
+    /// 色票（對應 web/app/utils/poop.ts 的 swatch）
+    var swatchHex: UInt32 {
+        switch self {
+        case .brown: 0x8A5A2B
+        case .yellow: 0xD8A72E
+        case .black: 0x2B2B2B
+        case .red: 0xC0392B
+        }
+    }
 }
 
-enum EnergyLevel: String, Codable, CaseIterable {
+nonisolated enum EnergyLevel: String, Codable, CaseIterable {
     case high, normal, tired, low
 
     var label: String {

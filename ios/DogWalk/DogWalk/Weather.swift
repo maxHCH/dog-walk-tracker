@@ -6,7 +6,7 @@ import Foundation
 // 存進 walk_sessions.weather_json，JSON 形狀必須與網頁版一致，AI 週報才讀得懂：
 //   { "code": 2, "status": "partly", "tempC": 28.3, "humidity": 65 }
 
-enum WeatherStatus: String, Codable, CaseIterable {
+nonisolated enum WeatherStatus: String, Codable, CaseIterable {
     case clear, partly, cloudy, fog, drizzle, rain, snow, thunder
 
     var label: String {
@@ -66,7 +66,7 @@ enum WeatherStatus: String, Codable, CaseIterable {
     }
 }
 
-struct Weather: Codable, Equatable {
+nonisolated struct Weather: Codable, Equatable {
     var code: Int
     var status: WeatherStatus
     var tempC: Double?

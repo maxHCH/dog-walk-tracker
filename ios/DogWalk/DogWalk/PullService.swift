@@ -1,0 +1,174 @@
+import Foundation
+import SwiftData
+import Supabase
+
+// 把 Supabase 上既有的記錄下載進本機（M2：歷史畫面需要看到換手機前、網頁版時期的資料）。
+//
+// ADR 0002 的原則不變：本機是真相，SyncService 負責往上推。這裡只「補本機沒有的」：
+//   - 本機已有的 id 一律不碰：那是手機寫的，本機版本最新（可能還有未推的修改）
+//   - 進行中的散步（ended_at 為 null）不下載：否則網頁版那邊開著的散步會變成手機上的進行中散步
+//   - 伺服器上被刪掉的記錄，本機不跟著刪：要做就得處理分頁不完整時誤刪的風險，留待刪除功能一起設計
+// 所以這是「只新增」的單向合併，不會覆蓋或刪掉任何本機資料。
+@MainActor
+@Observable
+final class PullService {
+    private(set) var isPulling = false
+    /// 最近一次下載失敗的原因（離線時會有值）。歷史畫面用它提示「雲端記錄暫時載入失敗」
+    private(set) var lastErrorMessage: String?
+
+    /// PostgREST 單次最多回 1000 列，超過要分頁，否則會靜靜地少資料
+    private static let pageSize = 500
+
+    func pullAll(userID: UUID, in context: ModelContext) async {
+        guard !isPulling else { return }
+        isPulling = true
+        defer { isPulling = false }
+
+        do {
+            let remoteWalks: [RemoteWalk] = try await fetchAll("walk_sessions", orderBy: "started_at", userID: userID)
+            let remotePoops: [RemotePoop] = try await fetchAll("poop_logs", orderBy: "logged_at", userID: userID)
+            try merge(remoteWalks, remotePoops, userID: userID, in: context)
+            lastErrorMessage = nil
+        } catch {
+            lastErrorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - 內部
+
+    private func fetchAll<T: Decodable & Sendable>(
+        _ table: String, orderBy column: String, userID: UUID
+    ) async throws -> [T] {
+        var all: [T] = []
+        var from = 0
+        while true {
+            let page: [T] = try await supabase
+                .from(table)
+                .select()
+                .eq("user_id", value: userID.uuidString)
+                .order(column)
+                .range(from: from, to: from + Self.pageSize - 1)
+                .execute()
+                .value
+            all += page
+            if page.count < Self.pageSize { return all }
+            from += Self.pageSize
+        }
+    }
+
+    private func merge(
+        _ remoteWalks: [RemoteWalk], _ remotePoops: [RemotePoop],
+        userID: UUID, in context: ModelContext
+    ) throws {
+        let localWalks = try context.fetch(FetchDescriptor<Walk>(predicate: #Predicate { $0.userID == userID }))
+        let localPoopIDs = Set(
+            try context.fetch(FetchDescriptor<Poop>(predicate: #Predicate { $0.userID == userID })).map(\.id)
+        )
+        var walksByID = Dictionary(localWalks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        let now = Date()
+        for remote in remoteWalks where walksByID[remote.id] == nil && remote.endedAt != nil {
+            let walk = remote.makeWalk(userID: userID)
+            // 來自伺服器，本來就在上面了：標成已同步，不然會被當成待推再傳一次
+            walk.syncedAt = now
+            context.insert(walk)
+            walksByID[walk.id] = walk
+        }
+        for remote in remotePoops where !localPoopIDs.contains(remote.id) {
+            let poop = remote.makePoop(userID: userID, walk: remote.sessionID.flatMap { walksByID[$0] })
+            poop.syncedAt = now
+            context.insert(poop)
+        }
+        if context.hasChanges { try context.save() }
+    }
+}
+
+// MARK: - 伺服器的列格式（只讀）
+//
+// 寬鬆解碼：枚舉值或 JSON 欄位對不上時退回 nil / 預設值，而不是讓整批下載失敗。
+// 舊資料是網頁版各時期寫的，格式不一定都完全符合現在的定義。
+
+nonisolated private struct RemoteWalk: Decodable, Sendable {
+    let id: UUID
+    let dogName: String
+    let startedAt: Date
+    let endedAt: Date?
+    let durationSec: Int?
+    let distanceM: Int?
+    let route: [[Double]]?
+    let note: String?
+    let energy: EnergyLevel?
+    let weather: Weather?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case dogName = "dog_name"
+        case startedAt = "started_at"
+        case endedAt = "ended_at"
+        case durationSec = "duration_sec"
+        case distanceM = "distance_m"
+        case route = "route_json"
+        case note, energy
+        case weather = "weather_json"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        dogName = (try? c.decode(String.self, forKey: .dogName)) ?? WalkStore.fallbackDogName
+        startedAt = try c.decode(Date.self, forKey: .startedAt)
+        endedAt = try c.decodeIfPresent(Date.self, forKey: .endedAt)
+        durationSec = try? c.decodeIfPresent(Int.self, forKey: .durationSec)
+        distanceM = try? c.decodeIfPresent(Int.self, forKey: .distanceM)
+        route = try? c.decodeIfPresent([[Double]].self, forKey: .route)
+        note = try? c.decodeIfPresent(String.self, forKey: .note)
+        energy = try? c.decodeIfPresent(EnergyLevel.self, forKey: .energy)
+        weather = try? c.decodeIfPresent(Weather.self, forKey: .weather)
+    }
+
+    func makeWalk(userID: UUID) -> Walk {
+        let walk = Walk(userID: userID, dogName: dogName, startedAt: startedAt)
+        walk.id = id
+        walk.endedAt = endedAt
+        walk.durationSec = durationSec
+        walk.distanceM = distanceM
+        walk.routeData = route.flatMap { try? JSONEncoder().encode($0) }
+        walk.note = note
+        walk.energy = energy
+        walk.weather = weather
+        return walk
+    }
+}
+
+nonisolated private struct RemotePoop: Decodable, Sendable {
+    let id: UUID
+    let sessionID: UUID?
+    let loggedAt: Date
+    let consistency: Consistency
+    let color: PoopColor
+    let note: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case sessionID = "session_id"
+        case loggedAt = "logged_at"
+        case consistency, color, note
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        sessionID = try? c.decodeIfPresent(UUID.self, forKey: .sessionID)
+        loggedAt = try c.decode(Date.self, forKey: .loggedAt)
+        consistency = (try? c.decode(Consistency.self, forKey: .consistency)) ?? .normal
+        color = (try? c.decode(PoopColor.self, forKey: .color)) ?? .brown
+        note = try? c.decodeIfPresent(String.self, forKey: .note)
+    }
+
+    func makePoop(userID: UUID, walk: Walk?) -> Poop {
+        let poop = Poop(userID: userID, consistency: consistency, color: color, note: note,
+                        loggedAt: loggedAt, walk: walk)
+        poop.id = id
+        return poop
+    }
+}
