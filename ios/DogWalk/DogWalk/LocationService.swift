@@ -154,10 +154,3 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         onRouteChange?()
     }
 }
-
-/// 公尺 → 顯示字串。移植自 web/app/utils/geo.ts 的 formatDistance。
-func formatDistance(_ meters: Double) -> String {
-    meters >= 1000
-        ? String(format: "%.2f 公里", meters / 1000)
-        : String(format: "%.0f 公尺", meters)
-}

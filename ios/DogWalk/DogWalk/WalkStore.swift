@@ -12,6 +12,7 @@ final class WalkStore {
     let location = LocationService()
     let dog = DogProfile()
     let pull = PullService()
+    let liveActivity = WalkLiveActivity()
     /// 給結束畫面顯示「偵測中…」，也避免重複發出請求
     private(set) var isFetchingWeather = false
 
@@ -24,6 +25,7 @@ final class WalkStore {
         let walk = Walk(userID: userID, dogName: dog.name ?? Self.fallbackDogName)
         context.insert(walk)
         startTracking(walk, in: context)
+        liveActivity.start(startedAt: walk.startedAt, dogName: walk.dogName, distanceM: 0, poopCount: 0)
         fetchWeatherIfNeeded(for: walk, in: context)
         save(context)
         push(userID: userID, in: context)
@@ -41,6 +43,7 @@ final class WalkStore {
         let endedAt = Date()
         let gps = location.snapshot()
         location.stop()
+        liveActivity.end()
 
         walk.endedAt = endedAt
         walk.durationSec = max(0, Int(endedAt.timeIntervalSince(walk.startedAt)))
@@ -75,6 +78,9 @@ final class WalkStore {
         )
         context.insert(poop)
         save(context)
+        if let walk, walk.isActive {
+            liveActivity.update(distanceM: location.distanceM, poopCount: walk.poops.count)
+        }
         push(userID: userID, in: context)
         return poop
     }
@@ -92,6 +98,7 @@ final class WalkStore {
     /// 刪除帳號後清掉這個帳號在手機上的所有資料（散步、便便、待推的刪除、狗名快取）。
     func wipeLocalData(userID: UUID, in context: ModelContext) {
         location.stop()
+        liveActivity.endAll()
         do {
             try context.delete(model: Walk.self, where: #Predicate { $0.userID == userID })
             try context.delete(model: Poop.self, where: #Predicate { $0.userID == userID })
@@ -106,11 +113,21 @@ final class WalkStore {
     /// App 被滑掉後重開，但散步還在進行中時呼叫：讀回本機已存的路線與距離，接著記錄。
     /// App 沒在跑的那段時間收不到定位，只能用直線補上（見 LocationService.start）。
     func resumeTrackingIfNeeded(activeWalk: Walk?, in context: ModelContext) {
-        guard let walk = activeWalk else { return }
+        guard let walk = activeWalk else {
+            // 沒有進行中的散步，鎖定畫面卻還有卡片（例如上次結束時 App 剛好被關掉）就收掉
+            liveActivity.endAll()
+            return
+        }
         // 開始時離線沒抓到天氣的話，重開時再試一次
         fetchWeatherIfNeeded(for: walk, in: context)
         guard location.status == .idle else { return }
         startTracking(walk, in: context)
+        liveActivity.start(
+            startedAt: walk.startedAt,
+            dogName: walk.dogName,
+            distanceM: location.distanceM,
+            poopCount: walk.poops.count
+        )
     }
 
     // MARK: - 內部
@@ -119,7 +136,9 @@ final class WalkStore {
         let savedRoute = walk.routeData
             .flatMap { try? JSONDecoder().decode([[Double]].self, from: $0) } ?? []
         location.onRouteChange = { [weak self] in
-            self?.persistProgress(of: walk, in: context)
+            guard let self else { return }
+            self.persistProgress(of: walk, in: context)
+            self.liveActivity.update(distanceM: self.location.distanceM, poopCount: walk.poops.count)
         }
         location.start(
             since: walk.startedAt,
