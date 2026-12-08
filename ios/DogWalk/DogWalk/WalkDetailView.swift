@@ -7,8 +7,12 @@ import SwiftUI
 // 不必再包 UIKit 的 MKMapView。
 struct WalkDetailView: View {
     let walk: Walk
-    /// 按下垃圾桶時呼叫；確認與實際刪除由列表頁負責（它掌握導覽路徑）
+    /// 使用者在確認框按下「刪除」後呼叫；實際刪除由列表頁負責（它掌握導覽路徑）
     let onDelete: () -> Void
+
+    // 確認框必須掛在這一頁：iOS 26 起確認框會以泡泡形式指向觸發的按鈕，
+    // 掛在列表頁的話，列表被詳情頁蓋住時就不會顯示，要退回去才看得到
+    @State private var confirmingDelete = false
 
     private var route: [[Double]] { decodeRoute(walk.routeData) }
     private var coordinates: [CLLocationCoordinate2D] {
@@ -63,11 +67,23 @@ struct WalkDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button(role: .destructive, action: onDelete) {
+                Button(role: .destructive) {
+                    confirmingDelete = true
+                } label: {
                     Image(systemName: "trash")
                 }
                 .tint(Color.alertRed)
                 .accessibilityLabel("刪除散步")
+                .confirmationDialog(
+                    "刪除這次散步與其便便記錄？",
+                    isPresented: $confirmingDelete,
+                    titleVisibility: .visible
+                ) {
+                    Button("刪除", role: .destructive, action: onDelete)
+                    Button("取消", role: .cancel) {}
+                } message: {
+                    Text("刪除後無法復原，雲端的記錄也會一起刪除。")
+                }
             }
         }
     }

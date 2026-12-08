@@ -45,7 +45,7 @@ struct HistoryView: View {
             }
             .navigationTitle("歷史記錄")
             .navigationDestination(for: Walk.self) { walk in
-                WalkDetailView(walk: walk) { walkToDelete = walk }
+                WalkDetailView(walk: walk) { delete(walk) }
             }
             .confirmationDialog(
                 "刪除這次散步與其便便記錄？",

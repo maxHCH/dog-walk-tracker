@@ -9,8 +9,10 @@ struct WalkLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WalkActivityAttributes.self) { context in
             LockScreenView(context: context)
-                .activityBackgroundTint(Color.cream)
-                .activitySystemActionForegroundColor(Color.walk)
+                // 鎖定畫面的卡片會帶一點透明、和桌布混色：淺色底容易被染色（米色會變土黃），
+                // 用深綠底配亮色字，不管桌布深淺都看得清楚，也和 App 主色一致
+                .activityBackgroundTint(Color.walk)
+                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -63,17 +65,17 @@ private struct LockScreenView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Label("帶\(context.attributes.dogName)散步中", systemImage: "figure.walk")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.walk)
+                    .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
                 ElapsedTimer(startedAt: context.attributes.startedAt)
                     .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.ink)
+                    .foregroundStyle(.white)
             }
             VStack(alignment: .trailing, spacing: 8) {
                 Label(formatDistance(Double(context.state.distanceM)), systemImage: "location.fill")
-                    .foregroundStyle(Color.walk)
+                    .foregroundStyle(Color.walkOnDark)
                 Label("\(context.state.poopCount) 次", systemImage: "pawprint.fill")
-                    .foregroundStyle(Color.poop)
+                    .foregroundStyle(Color.poopOnDark)
             }
             .font(.headline)
             .monospacedDigit()
@@ -94,7 +96,7 @@ private struct ElapsedTimer: View {
 }
 
 private extension Color {
-    // 動態島底色是黑的，App 的深綠、深棕在上面看不清楚，改用亮一點的同色系
+    // 深色底（動態島的黑、鎖定畫面的深綠）上，App 的深綠、深棕看不清楚，改用亮一點的同色系
     static let walkOnDark = Color(hex: 0x5DCAA5)
     static let poopOnDark = Color(hex: 0xE8A84C)
 }
