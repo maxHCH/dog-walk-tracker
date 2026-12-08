@@ -55,7 +55,7 @@ struct WalkView: View {
         // 觸發點 2：畫面出現（含冷啟動）
         .task {
             store.sync.startNetworkMonitoring()
-            store.resumeTrackingIfNeeded(hasActiveWalk: activeWalk != nil)
+            store.resumeTrackingIfNeeded(activeWalk: activeWalk, in: context)
             await syncNow()
         }
         // 觸發點 3：從背景回到前景

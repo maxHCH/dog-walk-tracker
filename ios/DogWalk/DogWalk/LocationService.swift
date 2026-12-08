@@ -32,6 +32,10 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     /// 路線點 [經度, 緯度, 起跑後秒數]，格式與網頁版的 route_json 一致
     private(set) var route: [[Double]] = []
 
+    /// 每收進一個有效點就呼叫。WalkStore 用它把路線即時寫進本機，
+    /// 這樣 App 中途被滑掉，已走的路線也不會跟著記憶體一起消失。
+    var onRouteChange: (() -> Void)?
+
     private let manager = CLLocationManager()
     private var session: CLBackgroundActivitySession?
     private var updatesTask: Task<Void, Never>?
@@ -53,12 +57,18 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     // MARK: - 對外
 
-    func start() {
+    /// 開始追蹤。
+    /// - startedAt：散步的開始時間，路線點的秒數從這裡起算
+    /// - distanceM / route：App 被滑掉後重開時，帶入本機已存的進度接著累加；
+    ///   全新的散步就用預設值從零開始
+    func start(since startedAt: Date, distanceM: Double = 0, route: [[Double]] = []) {
         guard updatesTask == nil else { return }
-        distanceM = 0
-        route = []
-        lastLocation = nil
-        startedAt = Date()
+        self.distanceM = distanceM
+        self.route = route
+        // 從最後一個已存的點接續：中斷期間的距離以直線補上，
+        // 比完全不算更接近實際（真實路徑通常更彎，所以仍可能略為偏低）
+        lastLocation = route.last.map { CLLocation(latitude: $0[1], longitude: $0[0]) }
+        self.startedAt = startedAt
         status = .tracking
 
         // 已經被拒就不必啟動，直接降級成僅計時
@@ -79,6 +89,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         session?.invalidate()
         session = nil
         lastLocation = nil
+        onRouteChange = nil
         if status == .tracking { status = .idle }
     }
 
@@ -134,6 +145,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
             location.coordinate.latitude,
             Double(elapsed),
         ])
+        onRouteChange?()
     }
 }
 

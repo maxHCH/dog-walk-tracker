@@ -16,7 +16,7 @@ final class WalkStore {
     func startWalk(userID: UUID, dogName: String, in context: ModelContext) -> Walk {
         let walk = Walk(userID: userID, dogName: dogName)
         context.insert(walk)
-        location.start()
+        startTracking(walk, in: context)
         save(context)
         push(userID: userID, in: context)
         return walk
@@ -30,8 +30,9 @@ final class WalkStore {
 
         walk.endedAt = endedAt
         walk.durationSec = max(0, Int(endedAt.timeIntervalSince(walk.startedAt)))
-        walk.distanceM = gps.distanceM
-        walk.routeData = gps.routeData
+        // 定位沒資料時（例如重開後沒授權）保留途中已存進本機的進度，不要蓋成 nil
+        walk.distanceM = gps.distanceM ?? walk.distanceM
+        walk.routeData = gps.routeData ?? walk.routeData
         walk.note = note?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         walk.energy = energy
         // 內容變了就要重推一次。upsert 會更新同一個 id 的既有列。
@@ -63,15 +64,38 @@ final class WalkStore {
         return poop
     }
 
-    /// App 被滑掉後重開，但散步還在進行中時呼叫，讓後半段路線仍被記錄。
-    /// 已知限制：被中斷前累積的距離拿不回來，所以距離會偏低（時長不受影響）。
-    /// 正解是邊走邊把路線寫進本機，留待之後處理。
-    func resumeTrackingIfNeeded(hasActiveWalk: Bool) {
-        guard hasActiveWalk, location.status == .idle else { return }
-        location.start()
+    /// App 被滑掉後重開，但散步還在進行中時呼叫：讀回本機已存的路線與距離，接著記錄。
+    /// App 沒在跑的那段時間收不到定位，只能用直線補上（見 LocationService.start）。
+    func resumeTrackingIfNeeded(activeWalk: Walk?, in context: ModelContext) {
+        guard let walk = activeWalk, location.status == .idle else { return }
+        startTracking(walk, in: context)
     }
 
     // MARK: - 內部
+
+    private func startTracking(_ walk: Walk, in context: ModelContext) {
+        let savedRoute = walk.routeData
+            .flatMap { try? JSONDecoder().decode([[Double]].self, from: $0) } ?? []
+        location.onRouteChange = { [weak self] in
+            self?.persistProgress(of: walk, in: context)
+        }
+        location.start(
+            since: walk.startedAt,
+            distanceM: Double(walk.distanceM ?? 0),
+            route: savedRoute
+        )
+    }
+
+    /// 散步途中把目前路線寫進本機。
+    /// 刻意不動 syncedAt：進行中的半成品不必推上 Supabase，結束時 endWalk 會統一重推。
+    /// 走路大約每幾秒才進一個點（移動 ≥5m 才算），每次存一下的成本可以忽略。
+    private func persistProgress(of walk: Walk, in context: ModelContext) {
+        let gps = location.snapshot()
+        guard let routeData = gps.routeData else { return }
+        walk.distanceM = gps.distanceM
+        walk.routeData = routeData
+        save(context)
+    }
 
     private func save(_ context: ModelContext) {
         do {
