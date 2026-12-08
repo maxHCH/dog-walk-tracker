@@ -27,6 +27,8 @@ final class SyncService {
 
     private let monitor = NWPathMonitor()
     private var isMonitoring = false
+    /// 推送進行中又被要求同步時設為 true，這輪結束後會再推一次
+    private var rerunRequested = false
 
     // MARK: - 對外
 
@@ -45,22 +47,32 @@ final class SyncService {
 
     /// 推送所有待同步記錄。任何失敗都不會丟資料，只是留待下次。
     func pushPending(userID: UUID, in context: ModelContext) async {
-        guard !isSyncing else { return }
+        // 正在推的時候又有新寫入（例如上傳途中按了結束散步）：不能直接略過，
+        // 否則要等下一個觸發點才會補推。記下來，讓進行中的那輪推完後再跑一輪。
+        guard !isSyncing else {
+            rerunRequested = true
+            return
+        }
         isSyncing = true
         defer {
             isSyncing = false
             refreshPendingCount(userID: userID, in: context)
         }
 
-        do {
-            // 順序不能反：poop_logs.session_id 有 FK 指向 walk_sessions，
-            // 便便先推會因為找不到對應的散步而失敗。
-            try await pushWalks(userID: userID, in: context)
-            try await pushPoops(userID: userID, in: context)
-            lastErrorMessage = nil
-        } catch {
-            lastErrorMessage = error.localizedDescription
-        }
+        repeat {
+            rerunRequested = false
+            do {
+                // 順序不能反：poop_logs.session_id 有 FK 指向 walk_sessions，
+                // 便便先推會因為找不到對應的散步而失敗。
+                try await pushWalks(userID: userID, in: context)
+                try await pushPoops(userID: userID, in: context)
+                lastErrorMessage = nil
+            } catch {
+                // 失敗（多半是離線）就不再重跑，交給網路恢復等觸發點
+                lastErrorMessage = error.localizedDescription
+                return
+            }
+        } while rerunRequested
     }
 
     /// 更新待同步筆數（給 UI 顯示「尚未同步」用）
@@ -93,8 +105,13 @@ final class SyncService {
             .upsert(rows, onConflict: "id", returning: .minimal)
             .execute()
 
+        // 上傳要等網路，這段期間使用者可能剛好按了「結束散步」改掉這筆。
+        // 若直接全部標成已同步，「已結束」這個新狀態就永遠不會被推上去。
+        // 所以只標記內容和送出時一模一樣的；被改過的維持待同步，下次再推。
         let now = Date()
-        for walk in pending { walk.syncedAt = now }
+        for (walk, sent) in zip(pending, rows) where WalkRow(walk) == sent {
+            walk.syncedAt = now
+        }
         try context.save()
     }
 
@@ -113,8 +130,11 @@ final class SyncService {
             .upsert(rows, onConflict: "id", returning: .minimal)
             .execute()
 
+        // 同 pushWalks：上傳途中被改過的不標記，留待下次
         let now = Date()
-        for poop in pending { poop.syncedAt = now }
+        for (poop, sent) in zip(pending, rows) where PoopRow(poop) == sent {
+            poop.syncedAt = now
+        }
         try context.save()
     }
 }
@@ -125,7 +145,8 @@ final class SyncService {
 // 分開定義的好處：Swift 這側用駝峰命名、資料庫那側維持 snake_case，
 // 而且日後 schema 改欄位時，要動的只有這裡。
 
-private struct WalkRow: Encodable {
+/// Equatable：上傳完成後拿來比對「送出的內容」與「目前本機的內容」是否一致
+private struct WalkRow: Encodable, Equatable {
     let id: UUID
     let userID: UUID
     let dogName: String
@@ -164,7 +185,7 @@ private struct WalkRow: Encodable {
     }
 }
 
-private struct PoopRow: Encodable {
+private struct PoopRow: Encodable, Equatable {
     let id: UUID
     let sessionID: UUID?
     let userID: UUID
