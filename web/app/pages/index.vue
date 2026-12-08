@@ -273,17 +273,14 @@ const today = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', 
       v-if="!pending && !summary?.walkCount && !summary?.poops.length"
       class="mt-10 text-center text-sm text-muted"
     >
-      今天還沒有記錄，出發散步吧！
+      今天還沒有記錄
     </p>
 
-    <!-- 開始散步 CTA -->
-    <NuxtLink
-      v-if="!isWalking"
-      to="/walk"
-      class="btn mt-9 w-full bg-walk text-white text-lg shadow-float"
-    >
-      <Icon name="lucide:footprints" class="text-xl" /> 開始散步
-    </NuxtLink>
+    <!-- 散步記錄已移到 iPhone App（docs/adr/0002：手機是唯一寫入端，網頁版只看不寫，
+         避免兩邊各自開始散步而產生重疊的記錄） -->
+    <p v-if="!isWalking" class="mt-9 flex items-center justify-center gap-1.5 text-center text-sm text-muted">
+      <Icon name="lucide:smartphone" /> 散步請用 iPhone App 記錄，這裡可查看歷史與 AI 週報
+    </p>
 
     <DogProfileSheet
       v-model:open="profileOpen"

@@ -7,7 +7,7 @@ import { statusMeta } from '~/utils/weather'
 import { energyMeta } from '~/utils/energy'
 
 // 歷史記錄：頂部近 7 天趨勢/分布，下方依日期分組的散步＋便便列表。
-const { fetchHistory, deleteWalk } = useHistory()
+const { fetchHistory } = useHistory()
 const { fetchStats } = useStats()
 
 const { data: stats, refresh: refreshStats } = await useAsyncData('stats7', () => fetchStats(7))
@@ -15,19 +15,6 @@ const { data: groups, refresh: refreshHistory, pending } = await useAsyncData('h
 
 onActivated(() => { refreshStats(); refreshHistory() })
 
-const confirmingId = ref<string | null>(null)
-const deletingId = ref<string | null>(null)
-
-async function onDelete(id: string) {
-  deletingId.value = id
-  try {
-    await deleteWalk(id)
-    await Promise.all([refreshHistory(), refreshStats()])
-  } finally {
-    deletingId.value = null
-    confirmingId.value = null
-  }
-}
 
 function timeLabel(iso: string): string {
   return new Date(iso).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
@@ -116,13 +103,6 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
                     <Icon name="lucide:footprints" />
                     {{ timeLabel(w.started_at) }}<span v-if="w.ended_at"> – {{ timeLabel(w.ended_at) }}</span>
                   </span>
-                  <button
-                    class="-m-1 p-1 text-muted/50 active:scale-90"
-                    aria-label="刪除散步"
-                    @click="confirmingId = confirmingId === w.id ? null : w.id"
-                  >
-                    <Icon name="lucide:trash-2" class="text-base" />
-                  </button>
                 </div>
                 <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
                   <span class="inline-flex items-center gap-1"><Icon name="lucide:timer" /> {{ formatDuration(w.duration_sec ?? 0) }}</span>
@@ -147,21 +127,6 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
                   <Icon name="lucide:sticky-note" class="shrink-0" /> {{ w.note }}
                 </p>
               </div>
-            </div>
-
-            <!-- 刪除確認 -->
-            <div v-if="confirmingId === w.id" class="mt-3 flex items-center gap-2 border-t border-ink/5 pt-3">
-              <span class="flex-1 text-xs text-muted">刪除這次散步與其便便記錄？</span>
-              <button class="rounded-lg bg-ink/5 px-3 py-1.5 text-xs text-ink" @click="confirmingId = null">
-                取消
-              </button>
-              <button
-                class="rounded-lg bg-alert px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                :disabled="deletingId === w.id"
-                @click="onDelete(w.id)"
-              >
-                {{ deletingId === w.id ? '刪除中…' : '刪除' }}
-              </button>
             </div>
           </li>
 

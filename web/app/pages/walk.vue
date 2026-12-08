@@ -7,7 +7,7 @@ import { diffSec } from '~/utils/time'
 import { formatDistance } from '~/utils/geo'
 
 // 散步進行中畫面（計劃書 §4 walk.vue）
-const { active, isWalking, loading, startWalk, setWeather, endWalk } = useWalk()
+const { active, isWalking, loading, endWalk } = useWalk()
 const { logPoop, poopsForSession } = usePoop()
 const { dog } = useDog()
 const geo = useGeo()
@@ -55,23 +55,6 @@ const liveDurationSec = computed(() =>
   active.value ? diffSec(active.value.started_at, now.value) : 0,
 )
 
-async function onStart() {
-  errorMsg.value = ''
-  try {
-    await startWalk(dog.value?.name || undefined)
-    geo.start()
-    wakeLock.request()
-    // 非同步抓當下天氣並回寫；失敗靜默降級，不擋散步
-    currentWeather.value = null
-    weather.fetchCurrent().then((w) => {
-      if (!w) return
-      currentWeather.value = w
-      setWeather(w).catch(() => {})
-    })
-  } catch (e: any) {
-    errorMsg.value = e?.message ?? '無法開始散步'
-  }
-}
 
 async function onPoopSubmit(input: PoopInput) {
   if (!active.value) return
@@ -104,12 +87,10 @@ async function onEndConfirm(payload: { note: string; weather: Weather | null; en
     <template v-if="!isWalking">
       <div class="flex flex-1 flex-col items-center justify-center text-center">
         <Icon name="lucide:dog" class="text-7xl text-walk" />
-        <h1 class="mt-5 font-serif text-2xl font-semibold text-ink">準備好出發了嗎？</h1>
-        <p class="mt-1.5 text-sm text-muted">按下開始，計時、距離與便便記錄就緒</p>
-        <button class="btn mt-8 w-64 bg-walk text-white text-lg" :disabled="loading" @click="onStart">
-          <template v-if="loading">準備中…</template>
-          <template v-else><Icon name="lucide:footprints" class="text-xl" /> 開始散步</template>
-        </button>
+        <!-- 開始散步已關閉（docs/adr/0002）：網頁版只保留「結束既有的進行中散步」 -->
+        <h1 class="mt-5 font-serif text-2xl font-semibold text-ink">散步請用 iPhone App</h1>
+        <p class="mt-1.5 text-sm text-muted">網頁版改為檢視工具，可查看歷史、趨勢與 AI 週報</p>
+        <NuxtLink to="/" class="btn mt-8 w-64 bg-walk text-white text-lg">回首頁</NuxtLink>
       </div>
     </template>
 
