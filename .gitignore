@@ -30,3 +30,6 @@ xcuserdata/
 
 # iOS 機密（對應 web/.env）
 ios/DogWalk/DogWalk/Secrets.swift
+
+# Supabase CLI local state
+supabase/.temp/
