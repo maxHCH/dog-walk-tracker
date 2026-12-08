@@ -18,6 +18,8 @@ struct ContentView: View {
                         .tabItem { Label("散步", systemImage: "figure.walk") }
                     HistoryView(userID: userID)
                         .tabItem { Label("歷史", systemImage: "calendar") }
+                    SettingsView(userID: userID)
+                        .tabItem { Label("設定", systemImage: "gearshape") }
                 }
                 .tint(Color.walk)
             } else {

@@ -8,7 +8,6 @@ struct WalkView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(AuthModel.self) private var auth
     @Environment(WalkStore.self) private var store
 
     // 進行中的散步。@Query 會在資料變動時自動重繪畫面——
@@ -187,7 +186,7 @@ struct WalkView: View {
         }
     }
 
-    // MARK: - 狀態列（同步狀態與登出）
+    // MARK: - 狀態列（同步狀態；登出移到設定分頁）
 
     private func syncNow() async {
         await store.sync.pushPending(userID: userID, in: context)
@@ -211,9 +210,6 @@ struct WalkView: View {
                     .foregroundStyle(Color.muted)
             }
             Spacer()
-            Button("登出") { Task { try? await auth.signOut() } }
-                .font(.caption)
-                .foregroundStyle(Color.muted)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)

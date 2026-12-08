@@ -14,7 +14,7 @@ Nuxt 4 + Vue 3 + Tailwind + Supabase。
 ## 專案結構
 
 ```
-web/        Nuxt PWA（已凍結，見 docs/adr/0001）
+web/        Nuxt PWA（已凍結，見 docs/adr/0001；降級為檢視工具，不能開始 / 刪除散步，見 docs/adr/0002）
 ios/        Swift 原生 App（開發中）
 supabase/   migrations + Edge Functions —— 兩個 client 共用的契約層
 docs/adr/   架構決策紀錄
@@ -44,6 +44,9 @@ supabase/functions/
     index.ts               HTTP handler：驗身分 → 把關 → 撈資料 → 問 Claude → 寫入
     aggregate.ts           近 7 天資料彙整（純函式）
     entitlement.ts         訂閱／配額把關（預設關閉）
+  delete-account/
+    index.ts               刪除帳號（App Store 指南 5.1.1(v)）：驗身分後以 service role
+                           刪除本人帳號，各表資料由 ON DELETE CASCADE 一併清除
 ```
 
 **部署**（需先安裝 [Supabase CLI](https://supabase.com/docs/guides/cli)）：
@@ -53,6 +56,7 @@ supabase login
 supabase link --project-ref <你的 project ref>
 supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 supabase functions deploy ai-report
+supabase functions deploy delete-account   # 不需額外 secret，SERVICE_ROLE_KEY 由平台注入
 ```
 
 查看線上 log：`supabase functions logs ai-report`
