@@ -1,0 +1,219 @@
+import SwiftUI
+
+// 結束散步前的確認畫面。移植自 web/app/components/WalkEndSheet.vue：
+// 本次摘要 + 天氣（自動偵測，可手動改）+ 活力（手動選，可不選）+ 備註（可選）。
+struct WalkEndSheet: View {
+    let walk: Walk
+    let distanceM: Double
+    /// 開始散步時自動偵測到的天氣；偵測較慢時，畫面開著也會更新進來
+    let detectedWeather: Weather?
+    let weatherLoading: Bool
+    let onConfirm: (_ note: String?, _ energy: EnergyLevel?, _ weather: Weather?) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var status: WeatherStatus?
+    @State private var tempText = ""
+    @State private var energy: EnergyLevel?
+    @State private var note = ""
+    /// 讓 onAppear 只帶入一次偵測值，之後以使用者的選擇為準
+    @State private var didPrefill = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.cream.ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        summary
+                        weatherSection
+                        energySection
+                        noteSection
+                    }
+                    .padding(20)
+                }
+                .scrollDismissesKeyboard(.interactively)
+            }
+            .safeAreaInset(edge: .bottom) { buttons }
+            .navigationTitle("結束這次散步")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .onAppear(perform: prefill)
+        // 偵測結果在畫面開著時才回來：使用者還沒手動選的話就帶入
+        .onChange(of: detectedWeather) { _, weather in
+            guard status == nil, let weather else { return }
+            apply(weather)
+        }
+    }
+
+    // MARK: - 區塊
+
+    private var summary: some View {
+        HStack(spacing: 8) {
+            TimelineView(.periodic(from: walk.startedAt, by: 1)) { timeline in
+                tile("時長", formatDuration(Int(timeline.date.timeIntervalSince(walk.startedAt))),
+                     fg: .walk, bg: .walkBg)
+            }
+            tile("距離", formatDistance(distanceM), fg: .walk, bg: .walkBg)
+            tile("便便", "\(walk.poops.count) 次", fg: .poop, bg: .poopBg)
+        }
+    }
+
+    private var weatherSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                sectionTitle("散步天氣", systemImage: "cloud.sun")
+                if weatherLoading && status == nil {
+                    Text("偵測中…").font(.caption).foregroundStyle(Color.muted)
+                }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                ForEach(WeatherStatus.allCases, id: \.self) { s in
+                    chip(s.label, systemImage: s.symbol, selected: status == s) { status = s }
+                }
+            }
+            HStack(spacing: 8) {
+                Image(systemName: "thermometer.medium").foregroundStyle(Color.walk.opacity(0.7))
+                TextField("溫度", text: $tempText)
+                    .keyboardType(.numbersAndPunctuation)
+                    .foregroundStyle(Color.ink)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .frame(width: 100)
+                    .background(Color.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                Text("°C").font(.subheadline).foregroundStyle(Color.muted)
+            }
+        }
+    }
+
+    private var energySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionTitle("這趟活力", systemImage: "waveform.path.ecg")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
+                ForEach(EnergyLevel.allCases, id: \.self) { level in
+                    // 再點一次可取消（活力是選填）
+                    chip(level.label, systemImage: level.symbol, selected: energy == level,
+                         alert: level.isAbnormal) {
+                        energy = energy == level ? nil : level
+                    }
+                }
+            }
+        }
+    }
+
+    private var noteSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionTitle("備註（選填）", systemImage: "square.and.pencil")
+            TextField("這次散步的備註", text: $note, axis: .vertical)
+                .lineLimit(2...4)
+                .foregroundStyle(Color.ink)
+                .padding(14)
+                .background(Color.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 12) {
+            Button { dismiss() } label: {
+                Text("繼續散步")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Color.ink.opacity(0.06))
+                    .foregroundStyle(Color.ink)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+            Button {
+                onConfirm(note.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty, energy, buildWeather())
+                dismiss()
+            } label: {
+                Text("結束散步")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Color.alertRed)
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(Color.cream)
+    }
+
+    // MARK: - 元件
+
+    private func tile(_ title: String, _ value: String, fg: Color, bg: Color) -> some View {
+        VStack(spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(fg.opacity(0.7))
+            Text(value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(fg)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(bg)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func sectionTitle(_ text: String, systemImage: String) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Color.muted)
+    }
+
+    /// 選項按鈕。alert = 需注意的選項（例如「不太動」），用警示色。
+    private func chip(
+        _ label: String,
+        systemImage: String,
+        selected: Bool,
+        alert: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        let accent: Color = alert ? .alertRed : .walk
+        let soft: Color = alert ? .alertBg : .walkBg
+        return Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage).font(.body)
+                Text(label).font(.caption.weight(.medium)).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background(selected ? accent : soft)
+            .foregroundStyle(selected ? .white : accent)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+
+    // MARK: - 邏輯
+
+    private func prefill() {
+        guard !didPrefill else { return }
+        didPrefill = true
+        if let detectedWeather { apply(detectedWeather) }
+    }
+
+    private func apply(_ weather: Weather) {
+        status = weather.status
+        tempText = weather.tempC.map { String(format: "%.0f", $0) } ?? ""
+    }
+
+    /// 對應 WalkEndSheet.vue 的 buildWeather：
+    /// 狀態沒改 = 沿用偵測到的 WMO 碼與濕度；改了 = 用該狀態的代表碼、濕度清空。
+    /// 溫度：沒改就保留偵測到的小數，改了以使用者輸入為準。
+    private func buildWeather() -> Weather? {
+        guard let status else { return nil }
+        let typed = Double(tempText.trimmingCharacters(in: .whitespaces))
+        guard let detected = detectedWeather, detected.status == status else {
+            return Weather(code: status.representativeCode, status: status, tempC: typed, humidity: nil)
+        }
+        let untouched = tempText == detected.tempC.map { String(format: "%.0f", $0) } ?? ""
+        return Weather(
+            code: detected.code,
+            status: status,
+            tempC: untouched ? detected.tempC : typed,
+            humidity: detected.humidity
+        )
+    }
+}

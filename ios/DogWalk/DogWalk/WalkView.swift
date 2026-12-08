@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 // 散步進行中畫面。移植自 web/app/pages/walk.vue。
-// M1 範圍：開始 → 計時 → 便便記錄 → 結束儲存。GPS 是下一步。
+// 流程：開始（自動抓天氣）→ 計時 / GPS / 便便記錄 → 結束畫面（天氣、活力、備註）→ 儲存。
 struct WalkView: View {
     let userID: UUID
 
@@ -17,6 +17,7 @@ struct WalkView: View {
     @Query private var activeWalks: [Walk]
 
     @State private var showPoopSheet = false
+    @State private var showEndSheet = false
 
     init(userID: UUID) {
         self.userID = userID
@@ -52,12 +53,26 @@ struct WalkView: View {
                 )
             }
         }
+        .sheet(isPresented: $showEndSheet) {
+            if let walk = activeWalk {
+                WalkEndSheet(
+                    walk: walk,
+                    distanceM: store.location.distanceM,
+                    detectedWeather: walk.weather,
+                    weatherLoading: store.isFetchingWeather
+                ) { note, energy, weather in
+                    store.endWalk(walk, note: note, energy: energy, weather: weather, in: context)
+                }
+            }
+        }
         // 觸發點 2：畫面出現（含冷啟動）
         .task {
             store.sync.startNetworkMonitoring()
             store.resumeTrackingIfNeeded(activeWalk: activeWalk, in: context)
             await syncNow()
         }
+        // 狗名：先用快取，再背景更新。不跟同步綁在一起，各自失敗互不影響
+        .task { await store.dog.load(userID: userID) }
         // 觸發點 3：從背景回到前景
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await syncNow() } }
@@ -76,7 +91,7 @@ struct WalkView: View {
             Image(systemName: "dog")
                 .font(.system(size: 64))
                 .foregroundStyle(Color.walk)
-            Text("準備好出發了嗎？")
+            Text(store.dog.name.map { "帶\($0)出門吧！" } ?? "準備好出發了嗎？")
                 .font(.system(size: 24, weight: .semibold, design: .serif))
                 .foregroundStyle(Color.ink)
                 .padding(.top, 20)
@@ -86,7 +101,7 @@ struct WalkView: View {
                 .padding(.top, 6)
 
             Button {
-                store.startWalk(userID: userID, dogName: "我家狗狗", in: context)
+                store.startWalk(userID: userID, in: context)
             } label: {
                 Label("開始散步", systemImage: "figure.walk")
                     .font(.title3.weight(.semibold))
@@ -157,7 +172,7 @@ struct WalkView: View {
             Spacer()
 
             Button {
-                store.endWalk(walk, note: nil, energy: nil, in: context)
+                showEndSheet = true
             } label: {
                 Text("結束散步")
                     .font(.body.weight(.semibold))

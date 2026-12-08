@@ -58,6 +58,16 @@ enum EnergyLevel: String, Codable, CaseIterable {
     }
     /// low（不太動）視為需注意的健康訊號
     var isAbnormal: Bool { self == .low }
+
+    /// SF Symbols，對應網頁版 energy.ts 的 lucide 圖示
+    var symbol: String {
+        switch self {
+        case .high: "bolt.fill"
+        case .normal: "dog"
+        case .tired: "battery.25percent"
+        case .low: "exclamationmark.triangle"
+        }
+    }
 }
 
 // MARK: - 散步
@@ -78,6 +88,10 @@ final class Walk {
     var routeData: Data?
     var note: String?
     var energy: EnergyLevel?
+    /// 天氣編碼成 JSON，對應 Supabase 的 weather_json（形狀見 Weather.swift）。
+    /// 跟 routeData 一樣存成 Data，避開 SwiftData 對自訂 Codable 型別的版本差異。
+    /// 新增的可選欄位，SwiftData 會自動做輕量 migration，舊資料為 nil。
+    var weatherData: Data?
     /// nil = 尚未推到 Supabase
     var syncedAt: Date?
 
@@ -85,6 +99,12 @@ final class Walk {
     var poops: [Poop] = []
 
     var isActive: Bool { endedAt == nil }
+
+    /// 讀寫 weatherData 的便利介面（計算屬性不會被 SwiftData 存成欄位）
+    var weather: Weather? {
+        get { weatherData.flatMap { try? JSONDecoder().decode(Weather.self, from: $0) } }
+        set { weatherData = newValue.flatMap { try? JSONEncoder().encode($0) } }
+    }
 
     init(userID: UUID, dogName: String, startedAt: Date = Date()) {
         self.id = UUID()

@@ -10,20 +10,33 @@ import SwiftData
 final class WalkStore {
     let sync = SyncService()
     let location = LocationService()
+    let dog = DogProfile()
+    /// 給結束畫面顯示「偵測中…」，也避免重複發出請求
+    private(set) var isFetchingWeather = false
+
+    /// 沒設定狗狗資料時的預設名字（walk_sessions.dog_name 不可為空）
+    static let fallbackDogName = "我家狗狗"
 
     /// 開始散步。回傳新建立的記錄，本機立刻就有完整資料。
     @discardableResult
-    func startWalk(userID: UUID, dogName: String, in context: ModelContext) -> Walk {
-        let walk = Walk(userID: userID, dogName: dogName)
+    func startWalk(userID: UUID, in context: ModelContext) -> Walk {
+        let walk = Walk(userID: userID, dogName: dog.name ?? Self.fallbackDogName)
         context.insert(walk)
         startTracking(walk, in: context)
+        fetchWeatherIfNeeded(for: walk, in: context)
         save(context)
         push(userID: userID, in: context)
         return walk
     }
 
-    /// 結束散步：補上結束時間與時長。
-    func endWalk(_ walk: Walk, note: String?, energy: EnergyLevel?, in context: ModelContext) {
+    /// 結束散步：補上結束時間、時長，以及結束畫面填的天氣、活力、備註。
+    func endWalk(
+        _ walk: Walk,
+        note: String?,
+        energy: EnergyLevel?,
+        weather: Weather?,
+        in context: ModelContext
+    ) {
         let endedAt = Date()
         let gps = location.snapshot()
         location.stop()
@@ -35,6 +48,7 @@ final class WalkStore {
         walk.routeData = gps.routeData ?? walk.routeData
         walk.note = note?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         walk.energy = energy
+        walk.weather = weather
         // 內容變了就要重推一次。upsert 會更新同一個 id 的既有列。
         walk.syncedAt = nil
         save(context)
@@ -67,7 +81,10 @@ final class WalkStore {
     /// App 被滑掉後重開，但散步還在進行中時呼叫：讀回本機已存的路線與距離，接著記錄。
     /// App 沒在跑的那段時間收不到定位，只能用直線補上（見 LocationService.start）。
     func resumeTrackingIfNeeded(activeWalk: Walk?, in context: ModelContext) {
-        guard let walk = activeWalk, location.status == .idle else { return }
+        guard let walk = activeWalk else { return }
+        // 開始時離線沒抓到天氣的話，重開時再試一次
+        fetchWeatherIfNeeded(for: walk, in: context)
+        guard location.status == .idle else { return }
         startTracking(walk, in: context)
     }
 
@@ -84,6 +101,28 @@ final class WalkStore {
             distanceM: Double(walk.distanceM ?? 0),
             route: savedRoute
         )
+    }
+
+    /// 背景抓這趟散步的天氣，抓到就寫進本機。對應網頁版 walk.vue 的 onStart。
+    /// 剛開始散步時 GPS 可能還沒定位到，所以最多等 30 秒拿座標；
+    /// 未授權定位、離線、逾時都靜默放棄——天氣是附加資訊，結束畫面也能手動選。
+    private func fetchWeatherIfNeeded(for walk: Walk, in context: ModelContext) {
+        guard walk.weather == nil, !isFetchingWeather else { return }
+        isFetchingWeather = true
+        Task {
+            defer { isFetchingWeather = false }
+            var coordinate = location.currentCoordinate
+            for _ in 0..<30 where coordinate == nil {
+                try? await Task.sleep(for: .seconds(1))
+                coordinate = location.currentCoordinate
+            }
+            guard let coordinate,
+                  let weather = await WeatherService.fetchCurrent(at: coordinate),
+                  // 等待期間散步可能已結束、或使用者已在結束畫面手動選了天氣
+                  walk.isActive, walk.weather == nil else { return }
+            walk.weather = weather
+            save(context)
+        }
     }
 
     /// 散步途中把目前路線寫進本機。

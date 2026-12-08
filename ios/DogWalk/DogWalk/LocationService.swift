@@ -47,6 +47,12 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.delegate = self
     }
 
+    /// 目前大概的位置（查天氣用，不需精確）：優先用散步中最新的點，
+    /// 還沒收到點時退回系統快取的上一次位置。都沒有就是 nil。
+    var currentCoordinate: CLLocationCoordinate2D? {
+        (lastLocation ?? manager.location)?.coordinate
+    }
+
     var hint: String? {
         switch status {
         case .denied: "未授權定位，僅計時"

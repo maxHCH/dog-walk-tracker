@@ -157,6 +157,7 @@ private struct WalkRow: Encodable, Equatable {
     let routeJSON: [[Double]]?
     let note: String?
     let energy: String?
+    let weather: Weather?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -169,6 +170,7 @@ private struct WalkRow: Encodable, Equatable {
         case routeJSON = "route_json"
         case note
         case energy
+        case weather = "weather_json"
     }
 
     init(_ walk: Walk) {
@@ -182,6 +184,7 @@ private struct WalkRow: Encodable, Equatable {
         routeJSON = walk.routeData.flatMap { try? JSONDecoder().decode([[Double]].self, from: $0) }
         note = walk.note
         energy = walk.energy?.rawValue
+        weather = walk.weather
     }
 }
 
