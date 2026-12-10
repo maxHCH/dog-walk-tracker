@@ -11,14 +11,14 @@ nonisolated enum WeatherStatus: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .clear: "晴"
-        case .partly: "多雲"
-        case .cloudy: "陰"
-        case .fog: "霧"
-        case .drizzle: "毛毛雨"
-        case .rain: "雨"
-        case .snow: "雪"
-        case .thunder: "雷雨"
+        case .clear: String(localized: "Clear")
+        case .partly: String(localized: "Partly cloudy")
+        case .cloudy: String(localized: "Overcast")
+        case .fog: String(localized: "Fog")
+        case .drizzle: String(localized: "Drizzle")
+        case .rain: String(localized: "Rain")
+        case .snow: String(localized: "Snow")
+        case .thunder: String(localized: "Thunderstorm")
         }
     }
 

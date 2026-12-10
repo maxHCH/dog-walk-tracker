@@ -20,20 +20,20 @@ struct YearRecapStats {
 
         var label: String {
             switch self {
-            case .dawn: "清晨"
-            case .morning: "上午"
-            case .afternoon: "下午"
-            case .evening: "傍晚"
-            case .night: "晚上"
+            case .dawn: String(localized: "Early morning")
+            case .morning: String(localized: "Morning")
+            case .afternoon: String(localized: "Afternoon")
+            case .evening: String(localized: "Evening")
+            case .night: String(localized: "Night")
             }
         }
         var hours: String {
             switch self {
-            case .dawn: "5–9 點"
-            case .morning: "9–12 點"
-            case .afternoon: "12–17 點"
-            case .evening: "17–20 點"
-            case .night: "20–5 點"
+            case .dawn: String(localized: "5–9 AM")
+            case .morning: String(localized: "9 AM–12 PM")
+            case .afternoon: String(localized: "12–5 PM")
+            case .evening: String(localized: "5–8 PM")
+            case .night: String(localized: "8 PM–5 AM")
             }
         }
         init(hour: Int) {
@@ -128,7 +128,7 @@ struct YearRecapStats {
     /// 「X 小時 Y 分」
     var totalTimeText: String {
         let h = totalSec / 3600, m = (totalSec % 3600) / 60
-        return h > 0 ? "\(h) 小時 \(m) 分" : "\(m) 分鐘"
+        return h > 0 ? String(localized: "\(h) hr \(m) min") : String(localized: "\(m) min")
     }
 
     /// 把距離換算成有感的比喻
@@ -136,14 +136,21 @@ struct YearRecapStats {
         guard totalM > 0 else { return nil }
         let km = totalKm
         if km >= 42.195 {
-            return String(format: "相當於跑完 %.1f 場全程馬拉松", km / 42.195)
+            let marathons = (km / 42.195).formatted(.number.precision(.fractionLength(1)))
+            return String(localized: "Like running \(marathons) full marathons")
         }
-        // 台北 101 高 508 公尺
-        return String(format: "相當於爬上台北 101 %.0f 次", max(1, km / 0.508))
+        // 中文介面比台北 101（高 508 公尺），其他語言比艾菲爾鐵塔（高 330 公尺）
+        if Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true {
+            let times = Int(max(1, km / 0.508).rounded())
+            return String(localized: "Like climbing Taipei 101 \(times) times")
+        }
+        let times = Int(max(1, km / 0.330).rounded())
+        return String(localized: "Like climbing the Eiffel Tower \(times) times")
     }
 
     static func weekdayLabel(_ weekday: Int) -> String {
-        ["週日", "週一", "週二", "週三", "週四", "週五", "週六"][(weekday - 1) % 7]
+        // 依目前語系取星期名稱（weekdaySymbols[0] = 週日）
+        Calendar.current.weekdaySymbols[(weekday - 1) % 7]
     }
 
     /// 現在該顯示哪一年的回顧：12 月看今年，1 月看去年，其他月份不顯示入口
@@ -170,9 +177,9 @@ struct YearRecapBanner: View {
                 Image(systemName: "sparkles")
                     .font(.title2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(String(year)) 散步回顧")
+                    Text("\(String(year)) Walk Recap")
                         .font(.system(size: 18, weight: .semibold, design: .serif))
-                    Text("看看這一年一起走過的路")
+                    Text("Look back on the paths you walked together this year")
                         .font(.caption)
                         .opacity(0.85)
                 }
@@ -222,7 +229,7 @@ struct YearRecapView: View {
             }
             .padding(.trailing, 20)
             .padding(.top, 8)
-            .accessibilityLabel("關閉")
+            .accessibilityLabel("Close")
         }
         .task {
             let renderer = ImageRenderer(content: YearRecapShareCard(stats: stats))
@@ -238,7 +245,7 @@ struct YearRecapView: View {
             Text(String(stats.year))
                 .font(.system(size: 96, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-            Text("\(stats.dogName)的散步回顧")
+            Text("\(stats.dogName)'s Year in Walks")
                 .font(.system(size: 28, weight: .semibold, design: .serif))
                 .foregroundStyle(.white)
                 .padding(.top, 4)
@@ -246,7 +253,7 @@ struct YearRecapView: View {
                 .font(.system(size: 72))
                 .foregroundStyle(.white.opacity(0.9))
                 .padding(.top, 48)
-            Label("往左滑開始", systemImage: "hand.draw")
+            Label("Swipe left to start", systemImage: "hand.draw")
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.75))
                 .padding(.top, 48)
@@ -255,11 +262,13 @@ struct YearRecapView: View {
 
     private var countPage: some View {
         RecapPage(background: .cream) {
-            caption("今年一起出門", dark: false)
-            bigNumber("\(stats.walkCount)", unit: "次", color: .walk)
-            detail("散步了 \(stats.activeDays) 天，累計 \(stats.totalTimeText)", dark: false)
+            caption("Out together this year", dark: false)
+            bigNumber("\(stats.walkCount)",
+                      unit: stats.walkCount == 1 ? String(localized: "walk") : String(localized: "walks"),
+                      color: .walk)
+            detail(String(localized: "Walked on \(stats.activeDays) days, \(stats.totalTimeText) in total"), dark: false)
             if stats.longestStreak >= 2 {
-                Label("最長連續 \(stats.longestStreak) 天沒間斷", systemImage: "flame.fill")
+                Label("Longest streak: \(stats.longestStreak) days in a row", systemImage: "flame.fill")
                     .font(.headline)
                     .foregroundStyle(Color.poop)
                     .padding(.top, 28)
@@ -269,8 +278,8 @@ struct YearRecapView: View {
 
     private var distancePage: some View {
         RecapPage(background: .walk) {
-            caption("一起走了", dark: true)
-            bigNumber(String(format: stats.totalKm >= 100 ? "%.0f" : "%.1f", stats.totalKm), unit: "公里", color: .white)
+            caption("Distance walked together", dark: true)
+            bigNumber(String(format: stats.totalKm >= 100 ? "%.0f" : "%.1f", stats.totalKm), unit: String(localized: "km"), color: .white)
             if let fact = stats.distanceFunFact {
                 detail(fact, dark: true)
             }
@@ -279,7 +288,7 @@ struct YearRecapView: View {
 
     private func longestPage(_ longest: YearRecapStats.Longest) -> some View {
         RecapPage(background: .cream) {
-            caption("最長的一次散步", dark: false)
+            caption("Longest walk", dark: false)
             Text(longest.date.formatted(.dateTime.month().day().weekday().locale(Locale(identifier: "zh-TW"))))
                 .font(.system(size: 28, weight: .semibold, design: .serif))
                 .foregroundStyle(Color.ink)
@@ -290,8 +299,8 @@ struct YearRecapView: View {
                     .padding(.top, 24)
             }
             HStack(spacing: 32) {
-                miniStat("時間", formatDuration(longest.durationSec))
-                if let m = longest.distanceM { miniStat("距離", formatDistance(Double(m))) }
+                miniStat("Time", formatDuration(longest.durationSec))
+                if let m = longest.distanceM { miniStat("Distance", formatDistance(Double(m))) }
             }
             .padding(.top, 24)
         }
@@ -299,11 +308,11 @@ struct YearRecapView: View {
 
     private var monthPage: some View {
         RecapPage(background: .cream) {
-            caption("每個月的散步次數", dark: false)
+            caption("Walks per month", dark: false)
             Chart(Array(stats.monthly.enumerated()), id: \.offset) { item in
                 BarMark(
-                    x: .value("月份", "\(item.offset + 1)"),
-                    y: .value("次數", item.element),
+                    x: .value("Month", "\(item.offset + 1)"),
+                    y: .value("Count", item.element),
                     width: .ratio(0.6)
                 )
                 .foregroundStyle(Color.walk)
@@ -326,7 +335,7 @@ struct YearRecapView: View {
             .frame(height: 220)
             .padding(.top, 24)
             if let top = stats.topMonth {
-                detail("最常出門的是 \(top.month) 月，共 \(top.count) 次", dark: false)
+                detail(String(localized: "Busiest month: \(Calendar.current.monthSymbols[top.month - 1]), with \(top.count) walks"), dark: false)
             }
         }
     }
@@ -334,10 +343,12 @@ struct YearRecapView: View {
     private var timePage: some View {
         let maxCount = stats.dayParts.values.max() ?? 1
         return RecapPage(background: .walk) {
-            caption("\(stats.dogName)最愛的散步時間", dark: true)
+            caption("\(stats.dogName)'s favorite time to walk", dark: true)
             if let part = stats.favoriteDayPart {
                 Text(part.label)
                     .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .foregroundStyle(.white)
                     .padding(.top, 8)
             }
@@ -346,7 +357,9 @@ struct YearRecapView: View {
                     let count = stats.dayParts[part] ?? 0
                     HStack(spacing: 10) {
                         Text(part.label)
-                            .frame(width: 40, alignment: .leading)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(width: 84, alignment: .leading)
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(.white.opacity(0.18))
@@ -365,21 +378,25 @@ struct YearRecapView: View {
             }
             .padding(.top, 32)
             if let weekday = stats.favoriteWeekday {
-                detail("最常在\(YearRecapStats.weekdayLabel(weekday))出門", dark: true)
+                detail(String(localized: "Favorite day to walk: \(YearRecapStats.weekdayLabel(weekday))"), dark: true)
             }
         }
     }
 
     private var poopPage: some View {
         RecapPage(background: .poopBg) {
-            caption("一整年的便便", dark: false)
-            bigNumber("\(stats.poopCount)", unit: "次", color: .poop)
-            Text("健康便便 \(stats.normalPoopPercent)%")
+            caption("Poops this year", dark: false)
+            bigNumber("\(stats.poopCount)",
+                      unit: stats.poopCount == 1 ? String(localized: "poop") : String(localized: "poops"),
+                      color: .poop)
+            Text("Healthy poops: \(stats.normalPoopPercent)%")
                 .font(.title2.weight(.bold))
                 .foregroundStyle(Color.walk)
                 .padding(.top, 20)
             detail(
-                stats.normalPoopPercent >= 90 ? "腸胃很健康，繼續保持！" : "有幾次狀況不太好，記得留意飲食",
+                stats.normalPoopPercent >= 90
+                    ? String(localized: "Happy tummy, keep it up!")
+                    : String(localized: "A few off days. Keep an eye on their diet."),
                 dark: false
             )
         }
@@ -387,7 +404,7 @@ struct YearRecapView: View {
 
     private func weatherPage(_ weather: WeatherStatus) -> some View {
         RecapPage(background: .cream) {
-            caption("最常遇到的天氣", dark: false)
+            caption("Most common weather", dark: false)
             Image(systemName: weather.symbol)
                 .font(.system(size: 88))
                 .foregroundStyle(Color.walk)
@@ -397,7 +414,7 @@ struct YearRecapView: View {
                 .foregroundStyle(Color.ink)
                 .padding(.top, 12)
             if stats.rainyWalks > 0 {
-                detail("下雨天也一起出門了 \(stats.rainyWalks) 次", dark: false)
+                detail(String(localized: "Braved the rain together \(stats.rainyWalks) times"), dark: false)
             }
         }
     }
@@ -412,8 +429,8 @@ struct YearRecapView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
                     .padding(.horizontal, 12)
-                ShareLink(item: image, preview: SharePreview("\(String(stats.year)) 散步回顧", image: image)) {
-                    Label("分享回顧", systemImage: "square.and.arrow.up")
+                ShareLink(item: image, preview: SharePreview(String(localized: "\(String(stats.year)) Walk Recap"), image: image)) {
+                    Label("Share Recap", systemImage: "square.and.arrow.up")
                         .font(.body.weight(.semibold))
                         .frame(width: 220)
                         .padding(.vertical, 14)
@@ -430,7 +447,7 @@ struct YearRecapView: View {
 
     // MARK: 共用元件
 
-    private func caption(_ text: String, dark: Bool) -> some View {
+    private func caption(_ text: LocalizedStringKey, dark: Bool) -> some View {
         Text(text)
             .font(.title3.weight(.semibold))
             .foregroundStyle(dark ? .white.opacity(0.85) : Color.muted)
@@ -458,7 +475,7 @@ struct YearRecapView: View {
             .padding(.top, 20)
     }
 
-    private func miniStat(_ label: String, _ value: String) -> some View {
+    private func miniStat(_ label: LocalizedStringKey, _ value: String) -> some View {
         VStack(spacing: 2) {
             Text(label).font(.caption).foregroundStyle(Color.muted)
             Text(value)
@@ -496,17 +513,17 @@ private struct YearRecapShareCard: View {
             Text(String(stats.year))
                 .font(.system(size: 44, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.walk)
-            Text("\(stats.dogName)的散步回顧")
+            Text("\(stats.dogName)'s Year in Walks")
                 .font(.system(size: 22, weight: .semibold, design: .serif))
                 .foregroundStyle(Color.ink)
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                tile("散步次數", "\(stats.walkCount) 次", fg: .walk, bg: .walkBg)
-                tile("總距離", String(format: "%.1f 公里", stats.totalKm), fg: .walk, bg: .walkBg)
-                tile("總時間", stats.totalTimeText, fg: .walk, bg: .walkBg)
-                tile("最長連續", "\(stats.longestStreak) 天", fg: .poop, bg: .poopBg)
-                tile("最愛時段", stats.favoriteDayPart?.label ?? "—", fg: .poop, bg: .poopBg)
-                tile("便便次數", "\(stats.poopCount) 次", fg: .poop, bg: .poopBg)
+                tile("Walks", String(localized: "\(stats.walkCount) walks"), fg: .walk, bg: .walkBg)
+                tile("Total distance", String(localized: "\(stats.totalKm.formatted(.number.precision(.fractionLength(1)))) km"), fg: .walk, bg: .walkBg)
+                tile("Total time", stats.totalTimeText, fg: .walk, bg: .walkBg)
+                tile("Longest streak", String(localized: "\(stats.longestStreak) days"), fg: .poop, bg: .poopBg)
+                tile("Favorite time", stats.favoriteDayPart?.label ?? "—", fg: .poop, bg: .poopBg)
+                tile("Poops", String(localized: "\(stats.poopCount) poops"), fg: .poop, bg: .poopBg)
             }
             .padding(.top, 24)
 
@@ -529,7 +546,7 @@ private struct YearRecapShareCard: View {
         .background(Color.cream)
     }
 
-    private func tile(_ label: String, _ value: String, fg: Color, bg: Color) -> some View {
+    private func tile(_ label: LocalizedStringKey, _ value: String, fg: Color, bg: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .font(.system(size: 11))

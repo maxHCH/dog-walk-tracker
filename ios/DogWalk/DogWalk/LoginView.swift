@@ -14,7 +14,7 @@ struct LoginView: View {
     @State private var errorMsg = ""
     @State private var infoMsg = ""
 
-    private var title: String { mode == .signIn ? "登入" : "註冊" }
+    private var title: String { mode == .signIn ? String(localized: "Sign In") : String(localized: "Sign Up") }
     private var canSubmit: Bool { !loading && !email.isEmpty && !password.isEmpty }
 
     var body: some View {
@@ -42,11 +42,11 @@ struct LoginView: View {
                 .tracking(2.5)
                 .foregroundStyle(Color.clay)
                 .padding(.top, 16)
-            Text("狗狗散步記錄")
+            Text("Dog Walk Log")
                 .font(.system(size: 30, weight: .semibold, design: .serif))
                 .foregroundStyle(Color.ink)
                 .padding(.top, 8)
-            Text("記錄散步與便便，AI 守護毛孩健康")
+            Text("Log walks and poops — AI helps keep your pup healthy")
                 .font(.subheadline)
                 .foregroundStyle(Color.muted)
                 .padding(.top, 8)
@@ -63,12 +63,12 @@ struct LoginView: View {
                 .autocorrectionDisabled()
                 .fieldStyle()
 
-            SecureField("密碼（至少 6 字元）", text: $password)
+            SecureField("Password (at least 6 characters)", text: $password)
                 .textContentType(mode == .signIn ? .password : .newPassword)
                 .fieldStyle()
 
             Button(action: submit) {
-                Text(loading ? "處理中…" : title)
+                Text(loading ? String(localized: "Working…") : title)
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
@@ -107,7 +107,7 @@ struct LoginView: View {
             errorMsg = ""
             infoMsg = ""
         } label: {
-            Text(mode == .signIn ? "還沒有帳號？前往註冊" : "已有帳號？前往登入")
+            Text(mode == .signIn ? String(localized: "Don’t have an account? Sign up") : String(localized: "Already have an account? Sign in"))
                 .font(.subheadline)
                 .foregroundStyle(Color.muted)
                 .underline()
@@ -119,7 +119,7 @@ struct LoginView: View {
         errorMsg = ""
         infoMsg = ""
         guard password.count >= 6 else {
-            errorMsg = "密碼至少需 6 個字元"
+            errorMsg = String(localized: "Password must be at least 6 characters.")
             return
         }
         loading = true
@@ -133,7 +133,7 @@ struct LoginView: View {
                 } else {
                     let signedIn = try await auth.signUp(email: trimmed, password: password)
                     if !signedIn {
-                        infoMsg = "註冊成功！請至信箱點擊驗證信後再登入。"
+                        infoMsg = String(localized: "You’re signed up! Check your email and tap the verification link, then sign in.")
                         mode = .signIn
                     }
                 }
@@ -147,12 +147,12 @@ struct LoginView: View {
     private func translate(_ error: Error) -> String {
         let msg = error.localizedDescription
         let lower = msg.lowercased()
-        if lower.contains("invalid login credentials") { return "Email 或密碼錯誤" }
+        if lower.contains("invalid login credentials") { return String(localized: "Incorrect email or password.") }
         if lower.contains("already registered") || lower.contains("already exists") {
-            return "此 Email 已註冊，請直接登入"
+            return String(localized: "This email is already registered. Please sign in.")
         }
-        if lower.contains("not confirmed") { return "此帳號尚未完成 Email 驗證" }
-        if lower.contains("rate limit") { return "操作太頻繁，請稍後再試" }
+        if lower.contains("not confirmed") { return String(localized: "This account’s email hasn’t been verified yet.") }
+        if lower.contains("rate limit") { return String(localized: "Too many attempts. Please try again later.") }
         return msg
     }
 }

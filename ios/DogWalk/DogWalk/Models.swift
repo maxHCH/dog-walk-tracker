@@ -19,10 +19,10 @@ nonisolated enum Consistency: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .normal: "正常"
-        case .soft: "軟便"
-        case .loose: "稀水"
-        case .hard: "偏硬"
+        case .normal: String(localized: "Normal", comment: "Poop consistency")
+        case .soft: String(localized: "Soft")
+        case .loose: String(localized: "Runny")
+        case .hard: String(localized: "Hard")
         }
     }
     /// 非 normal 即視為需注意
@@ -34,10 +34,10 @@ nonisolated enum PoopColor: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .brown: "棕色"
-        case .yellow: "黃色"
-        case .black: "黑色"
-        case .red: "帶血"
+        case .brown: String(localized: "Brown")
+        case .yellow: String(localized: "Yellow")
+        case .black: String(localized: "Black")
+        case .red: String(localized: "Bloody")
         }
     }
     var isAbnormal: Bool { self != .brown }
@@ -59,10 +59,10 @@ nonisolated enum EnergyLevel: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .high: "活力充沛"
-        case .normal: "正常"
-        case .tired: "累了"
-        case .low: "不太動"
+        case .high: String(localized: "Full of energy")
+        case .normal: String(localized: "Normal", comment: "Energy level")
+        case .tired: String(localized: "Tired")
+        case .low: String(localized: "Sluggish")
         }
     }
     /// low（不太動）視為需注意的健康訊號

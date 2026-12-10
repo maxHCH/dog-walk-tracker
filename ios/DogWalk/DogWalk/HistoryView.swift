@@ -51,20 +51,20 @@ struct HistoryView: View {
                     list
                 }
             }
-            .navigationTitle("歷史記錄")
+            .navigationTitle("History")
             .navigationDestination(for: Walk.self) { walk in
                 WalkDetailView(walk: walk) { delete(walk) }
             }
             .confirmationDialog(
-                "刪除這次散步與其便便記錄？",
+                "Delete this walk and its poop logs?",
                 isPresented: Binding(get: { walkToDelete != nil }, set: { if !$0 { walkToDelete = nil } }),
                 titleVisibility: .visible,
                 presenting: walkToDelete
             ) { walk in
-                Button("刪除", role: .destructive) { delete(walk) }
-                Button("取消", role: .cancel) {}
+                Button("Delete", role: .destructive) { delete(walk) }
+                Button("Cancel", role: .cancel) {}
             } message: { _ in
-                Text("刪除後無法復原，雲端的記錄也會一起刪除。")
+                Text("This can't be undone. The cloud copy will be deleted too.")
             }
         }
         .task { await store.pull.pullAll(userID: userID, in: context) }
@@ -115,7 +115,7 @@ struct HistoryView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 24) {
                 if let error = store.pull.lastErrorMessage {
-                    Label("雲端記錄暫時載入失敗，先顯示手機上的資料", systemImage: "icloud.slash")
+                    Label("Couldn't load cloud history. Showing walks saved on this phone.", systemImage: "icloud.slash")
                         .font(.caption)
                         .foregroundStyle(Color.muted)
                         .help(error)
@@ -132,7 +132,7 @@ struct HistoryView: View {
                                 .buttonStyle(.plain)
                                 .contextMenu {
                                     Button(role: .destructive) { walkToDelete = walk } label: {
-                                        Label("刪除散步", systemImage: "trash")
+                                        Label("Delete walk", systemImage: "trash")
                                     }
                                 }
                         }
@@ -192,8 +192,8 @@ struct HistoryView: View {
 
     private func dayLabel(_ day: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(day) { return "今天" }
-        if calendar.isDateInYesterday(day) { return "昨天" }
+        if calendar.isDateInToday(day) { return String(localized: "Today") }
+        if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         return day.formatted(.dateTime.month(.wide).day().weekday(.abbreviated)
             .locale(Locale(identifier: "zh-TW")))
     }
@@ -201,18 +201,18 @@ struct HistoryView: View {
     @ViewBuilder
     private var emptyState: some View {
         if store.pull.isPulling {
-            ProgressView("載入雲端記錄…").tint(Color.walk)
+            ProgressView("Loading cloud history…").tint(Color.walk)
         } else {
             VStack(spacing: 12) {
                 Image(systemName: "calendar")
                     .font(.system(size: 44))
                     .foregroundStyle(Color.muted.opacity(0.6))
-                Text("還沒有歷史記錄\n完成第一次散步後就會出現在這裡")
+                Text("No walks yet\nYour walks will show up here after your first one.")
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Color.muted)
                 if store.pull.lastErrorMessage != nil {
-                    Text("（雲端記錄載入失敗，下拉或稍後再試）")
+                    Text("(Couldn't load cloud history. Pull to refresh or try again later.)")
                         .font(.caption).foregroundStyle(Color.muted)
                 }
             }
@@ -291,7 +291,7 @@ struct WalkMetaRow: View {
             Label(formatDistance(Double(distance)), systemImage: "location.fill")
         }
         if !walk.poops.isEmpty {
-            Label("\(walk.poops.count) 次", systemImage: "pawprint.fill")
+            Label("\(walk.poops.count) poops", systemImage: "pawprint.fill")
         }
         if let weather = walk.weather {
             Label(weather.tempC.map { "\(Int($0.rounded()))°" } ?? weather.status.label,

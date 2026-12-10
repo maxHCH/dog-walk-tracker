@@ -81,8 +81,8 @@ final class WalkReminder: NSObject, UNUserNotificationCenterDelegate {
             if fromStart <= Self.homeM, homeFireDate == nil {
                 homeFireDate = schedule(
                     id: Self.homeID,
-                    title: "回到家了嗎？",
-                    body: "記得結束和\(dogName)的散步，紀錄才會準確。",
+                    title: String(localized: "Back home?"),
+                    body: String(localized: "Remember to end your walk with \(dogName) so it's logged accurately."),
                     after: Self.homeDelay
                 )
             } else if fromStart >= Self.leaveAgainM, let fire = homeFireDate {
@@ -130,8 +130,8 @@ final class WalkReminder: NSObject, UNUserNotificationCenterDelegate {
         guard !idleDone else { return }
         idleFireDate = schedule(
             id: Self.idleID,
-            title: "停下來一陣子了",
-            body: "和\(dogName)的散步結束了嗎？點這裡結束記錄。",
+            title: String(localized: "Been stopped for a while"),
+            body: String(localized: "Done walking \(dogName)? Tap here to end the walk."),
             after: Self.idleDelay
         )
     }

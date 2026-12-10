@@ -22,7 +22,7 @@ struct WalkLiveActivityWidget: Widget {
                         .lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Label("\(context.state.poopCount) 次", systemImage: "pawprint.fill")
+                    Label("\(context.state.poopCount) poops", systemImage: "pawprint.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.poopOnDark)
                 }
@@ -63,7 +63,7 @@ private struct LockScreenView: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Label("帶\(context.attributes.dogName)散步中", systemImage: "figure.walk")
+                Label("Walking \(context.attributes.dogName)", systemImage: "figure.walk")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
@@ -74,7 +74,7 @@ private struct LockScreenView: View {
             VStack(alignment: .trailing, spacing: 8) {
                 Label(formatDistance(Double(context.state.distanceM)), systemImage: "location.fill")
                     .foregroundStyle(Color.walkOnDark)
-                Label("\(context.state.poopCount) 次", systemImage: "pawprint.fill")
+                Label("\(context.state.poopCount) poops", systemImage: "pawprint.fill")
                     .foregroundStyle(Color.poopOnDark)
             }
             .font(.headline)

@@ -55,8 +55,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     var hint: String? {
         switch status {
-        case .denied: "未授權定位，僅計時"
-        case .unavailable: "定位訊號不佳"
+        case .denied: String(localized: "No location access. Timing only.")
+        case .unavailable: String(localized: "Weak GPS signal")
         case .idle, .tracking: nil
         }
     }

@@ -39,7 +39,7 @@ struct WalkEndSheet: View {
                 .scrollDismissesKeyboard(.interactively)
             }
             .safeAreaInset(edge: .bottom) { buttons }
-            .navigationTitle("結束這次散步")
+            .navigationTitle("End This Walk")
             .navigationBarTitleDisplayMode(.inline)
         }
         .onAppear(perform: prefill)
@@ -57,15 +57,17 @@ struct WalkEndSheet: View {
     private func trimNotice(_ trim: EndTrim) -> some View {
         let hm = trim.endedAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())
         let extra = formatDuration(Int(Date().timeIntervalSince(trim.endedAt)))
-        let what = trim.reason == .home ? "就回到起點了" : "之後就幾乎沒有移動"
+        let message: Text = trim.reason == .home
+            ? Text("Looks like you got back to your starting point around \(hm), and the walk kept recording for another \(extra).")
+            : Text("Looks like you stopped moving around \(hm), and the walk kept recording for another \(extra).")
         return VStack(alignment: .leading, spacing: 10) {
-            Label("好像忘了按結束？", systemImage: "clock.badge.exclamationmark")
+            Label("Forgot to end your walk?", systemImage: "clock.badge.exclamationmark")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.clay)
-            Text("你大約 \(hm) \(what)，之後多記了 \(extra)。")
+            message
                 .font(.subheadline)
                 .foregroundStyle(Color.ink)
-            Toggle("以 \(hm) 作為結束時間", isOn: $useTrim)
+            Toggle("Use \(hm) as the end time", isOn: $useTrim)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.ink)
                 .tint(Color.walk)
@@ -78,25 +80,25 @@ struct WalkEndSheet: View {
     private var summary: some View {
         HStack(spacing: 8) {
             if let trim = appliedTrim {
-                tile("時長", formatDuration(Int(trim.endedAt.timeIntervalSince(walk.startedAt))),
+                tile("Duration", formatDuration(Int(trim.endedAt.timeIntervalSince(walk.startedAt))),
                      fg: .walk, bg: .walkBg)
             } else {
                 TimelineView(.periodic(from: walk.startedAt, by: 1)) { timeline in
-                    tile("時長", formatDuration(Int(timeline.date.timeIntervalSince(walk.startedAt))),
+                    tile("Duration", formatDuration(Int(timeline.date.timeIntervalSince(walk.startedAt))),
                          fg: .walk, bg: .walkBg)
                 }
             }
-            tile("距離", formatDistance(appliedTrim?.distanceM ?? distanceM), fg: .walk, bg: .walkBg)
-            tile("便便", "\(walk.poops.count) 次", fg: .poop, bg: .poopBg)
+            tile("Distance", formatDistance(appliedTrim?.distanceM ?? distanceM), fg: .walk, bg: .walkBg)
+            tile("Poops", String(localized: "\(walk.poops.count) times"), fg: .poop, bg: .poopBg)
         }
     }
 
     private var weatherSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                sectionTitle("散步天氣", systemImage: "cloud.sun")
+                sectionTitle("Weather", systemImage: "cloud.sun")
                 if weatherLoading && status == nil {
-                    Text("偵測中…").font(.caption).foregroundStyle(Color.muted)
+                    Text("Detecting…").font(.caption).foregroundStyle(Color.muted)
                 }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
@@ -106,7 +108,7 @@ struct WalkEndSheet: View {
             }
             HStack(spacing: 8) {
                 Image(systemName: "thermometer.medium").foregroundStyle(Color.walk.opacity(0.7))
-                TextField("溫度", text: $tempText)
+                TextField("Temperature", text: $tempText)
                     .keyboardType(.numbersAndPunctuation)
                     .foregroundStyle(Color.ink)
                     .padding(.horizontal, 12)
@@ -121,7 +123,7 @@ struct WalkEndSheet: View {
 
     private var energySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("這趟活力", systemImage: "waveform.path.ecg")
+            sectionTitle("Energy Level", systemImage: "waveform.path.ecg")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
                 ForEach(EnergyLevel.allCases, id: \.self) { level in
                     // 再點一次可取消（活力是選填）
@@ -136,8 +138,8 @@ struct WalkEndSheet: View {
 
     private var noteSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("備註（選填）", systemImage: "square.and.pencil")
-            TextField("這次散步的備註", text: $note, axis: .vertical)
+            sectionTitle("Notes (optional)", systemImage: "square.and.pencil")
+            TextField("Notes about this walk", text: $note, axis: .vertical)
                 .lineLimit(2...4)
                 .foregroundStyle(Color.ink)
                 .padding(14)
@@ -149,7 +151,7 @@ struct WalkEndSheet: View {
     private var buttons: some View {
         HStack(spacing: 12) {
             Button { dismiss() } label: {
-                Text("繼續散步")
+                Text("Keep Walking")
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
@@ -161,7 +163,7 @@ struct WalkEndSheet: View {
                 onConfirm(note.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty, energy, buildWeather(), appliedTrim)
                 dismiss()
             } label: {
-                Text("結束散步")
+                Text("End Walk")
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
@@ -178,7 +180,7 @@ struct WalkEndSheet: View {
 
     // MARK: - 元件
 
-    private func tile(_ title: String, _ value: String, fg: Color, bg: Color) -> some View {
+    private func tile(_ title: LocalizedStringKey, _ value: String, fg: Color, bg: Color) -> some View {
         VStack(spacing: 2) {
             Text(title).font(.caption).foregroundStyle(fg.opacity(0.7))
             Text(value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(fg)
@@ -190,7 +192,7 @@ struct WalkEndSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private func sectionTitle(_ text: String, systemImage: String) -> some View {
+    private func sectionTitle(_ text: LocalizedStringKey, systemImage: String) -> some View {
         Label(text, systemImage: systemImage)
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Color.muted)

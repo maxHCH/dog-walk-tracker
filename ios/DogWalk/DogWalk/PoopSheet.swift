@@ -16,18 +16,18 @@ struct PoopSheet: View {
                 Color.cream.ignoresSafeArea()
 
                 VStack(alignment: .leading, spacing: 24) {
-                    picker(title: "形狀", options: Consistency.allCases, selection: $consistency) {
+                    picker(title: "Shape", options: Consistency.allCases, selection: $consistency) {
                         ($0.label, $0.isAbnormal)
                     }
-                    picker(title: "顏色", options: PoopColor.allCases, selection: $color) {
+                    picker(title: "Color", options: PoopColor.allCases, selection: $color) {
                         ($0.label, $0.isAbnormal)
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("備註（選填）")
+                        Text("Notes (optional)")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(Color.muted)
-                        TextField("有什麼想記下來的嗎", text: $note, axis: .vertical)
+                        TextField("Anything worth noting?", text: $note, axis: .vertical)
                             .lineLimit(2...4)
                             .padding(14)
                             .background(Color.surface)
@@ -40,7 +40,7 @@ struct PoopSheet: View {
                         onSubmit(consistency, color, note.nilIfEmpty)
                         dismiss()
                     } label: {
-                        Text("記錄")
+                        Text("Log")
                             .font(.title3.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 18)
@@ -51,11 +51,11 @@ struct PoopSheet: View {
                 }
                 .padding(20)
             }
-            .navigationTitle("記錄便便")
+            .navigationTitle("Log Poop")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }.foregroundStyle(Color.muted)
+                    Button("Cancel") { dismiss() }.foregroundStyle(Color.muted)
                 }
             }
         }
@@ -63,7 +63,7 @@ struct PoopSheet: View {
 
     /// 一列可橫向捲動的選項按鈕。異常選項用警示色標出來。
     private func picker<T: Hashable>(
-        title: String,
+        title: LocalizedStringKey,
         options: [T],
         selection: Binding<T>,
         meta: @escaping (T) -> (label: String, abnormal: Bool)

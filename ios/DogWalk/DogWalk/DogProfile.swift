@@ -13,8 +13,8 @@ nonisolated enum DogGender: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .male: "公"
-        case .female: "母"
+        case .male: String(localized: "Male")
+        case .female: String(localized: "Female")
         }
     }
 }
@@ -39,7 +39,7 @@ final class DogProfile {
     static func ageLabel(birthYear: Int?) -> String? {
         guard let birthYear else { return nil }
         let age = Calendar.current.component(.year, from: Date()) - birthYear
-        return age <= 0 ? "未滿 1 歲" : "\(age) 歲"
+        return age <= 0 ? String(localized: "Under 1 year old") : String(localized: "\(age) years old")
     }
 
     nonisolated private struct Row: Codable {

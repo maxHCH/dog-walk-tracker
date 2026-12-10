@@ -20,7 +20,7 @@ final class WalkStore {
     private(set) var isFetchingWeather = false
 
     /// 沒設定狗狗資料時的預設名字（walk_sessions.dog_name 不可為空）
-    nonisolated static let fallbackDogName = "我家狗狗"
+    nonisolated static var fallbackDogName: String { String(localized: "My dog") }
 
     init() {
         reminder.onOpenEndSheet = { [weak self] in self?.endSheetRequested = true }

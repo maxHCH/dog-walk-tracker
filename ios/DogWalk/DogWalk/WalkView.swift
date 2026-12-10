@@ -76,7 +76,7 @@ struct WalkView: View {
             }
         }
         .sheet(item: $walkToShare) { walk in
-            ShareCardSheet(walk: walk, title: "散步完成！")
+            ShareCardSheet(walk: walk, title: String(localized: "Walk complete!"))
         }
         // 觸發點 2：畫面出現（含冷啟動）
         .task {
@@ -109,11 +109,11 @@ struct WalkView: View {
             Image(systemName: "dog")
                 .font(.system(size: 64))
                 .foregroundStyle(Color.walk)
-            Text(store.dog.name.map { "帶\($0)出門吧！" } ?? "準備好出發了嗎？")
+            Text(store.dog.name.map { String(localized: "Ready to walk \($0)?") } ?? String(localized: "Ready to head out?"))
                 .font(.system(size: 24, weight: .semibold, design: .serif))
                 .foregroundStyle(Color.ink)
                 .padding(.top, 20)
-            Text("按下開始，計時與便便記錄就緒")
+            Text("Tap Start to begin timing and logging poops.")
                 .font(.subheadline)
                 .foregroundStyle(Color.muted)
                 .padding(.top, 6)
@@ -121,7 +121,7 @@ struct WalkView: View {
             Button {
                 store.startWalk(userID: userID, in: context)
             } label: {
-                Label("開始散步", systemImage: "figure.walk")
+                Label("Start walk", systemImage: "figure.walk")
                     .font(.title3.weight(.semibold))
                     .frame(width: 260)
                     .padding(.vertical, 18)
@@ -140,7 +140,7 @@ struct WalkView: View {
         VStack(spacing: 0) {
             Spacer()
 
-            Text("散步中")
+            Text("Walking")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.walk)
 
@@ -172,7 +172,7 @@ struct WalkView: View {
             Button {
                 showPoopSheet = true
             } label: {
-                Label("記錄便便", systemImage: "pawprint.fill")
+                Label("Log poop", systemImage: "pawprint.fill")
                     .font(.title3.weight(.semibold))
                     .frame(width: 280)
                     .padding(.vertical, 20)
@@ -182,7 +182,7 @@ struct WalkView: View {
             }
             .padding(.top, 36)
 
-            Text("本次已記錄 \(walk.poops.count) 次")
+            Text("\(walk.poops.count) poops logged this walk")
                 .font(.subheadline)
                 .foregroundStyle(Color.muted)
                 .padding(.top, 12)
@@ -192,7 +192,7 @@ struct WalkView: View {
             Button {
                 openEndSheet()
             } label: {
-                Text("結束散步")
+                Text("End walk")
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
@@ -226,14 +226,14 @@ struct WalkView: View {
                 // 也可以手動點一下重試，不必等自動觸發
                 Button { Task { await syncNow() } } label: {
                     Label(
-                        store.sync.isSyncing ? "同步中…" : "\(store.sync.pendingCount) 筆待同步",
+                        store.sync.isSyncing ? String(localized: "Syncing…") : String(localized: "\(store.sync.pendingCount) waiting to sync"),
                         systemImage: "arrow.triangle.2.circlepath"
                     )
                     .font(.caption)
                     .foregroundStyle(Color.clay)
                 }
             } else {
-                Label("已同步", systemImage: "checkmark.icloud")
+                Label("Synced", systemImage: "checkmark.icloud")
                     .font(.caption)
                     .foregroundStyle(Color.muted)
             }

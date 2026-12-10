@@ -32,7 +32,7 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.cream)
-            .navigationTitle("設定")
+            .navigationTitle("Settings")
             .disabled(deleting)
         }
         .task {
@@ -41,11 +41,11 @@ struct SettingsView: View {
         }
         // 散步分頁可能先載入完成，這裡也要接得到
         .onChange(of: store.dog.loaded) { _, _ in prefill() }
-        .confirmationDialog("永久刪除帳號？", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("刪除帳號與所有資料", role: .destructive) { Task { await deleteAccount() } }
-            Button("取消", role: .cancel) {}
+        .confirmationDialog("Delete account permanently?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete Account and All Data", role: .destructive) { Task { await deleteAccount() } }
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("所有散步、便便、狗狗資料與 AI 週報都會從雲端和這支手機上永久刪除，無法復原。")
+            Text("All walks, poop logs, dog info, and AI weekly reports will be permanently deleted from the cloud and this phone. This can’t be undone.")
         }
     }
 
@@ -53,33 +53,33 @@ struct SettingsView: View {
 
     private var dogSection: some View {
         Section {
-            TextField("名字", text: $name)
+            TextField("Name", text: $name)
                 .foregroundStyle(Color.ink)
 
-            Picker("性別", selection: $gender) {
-                Text("未填").tag(DogGender?.none)
+            Picker("Sex", selection: $gender) {
+                Text("Not set").tag(DogGender?.none)
                 ForEach(DogGender.allCases, id: \.self) { g in
                     Text(g.label).tag(DogGender?.some(g))
                 }
             }
             .pickerStyle(.segmented)
 
-            Picker("出生年", selection: $birthYear) {
-                Text("未填").tag(Int?.none)
+            Picker("Birth Year", selection: $birthYear) {
+                Text("Not set").tag(Int?.none)
                 ForEach(DogProfile.birthYearRange.reversed(), id: \.self) { year in
                     // 年份不加千分位逗號
                     Text(String(year)).tag(Int?.some(year))
                 }
             }
             if let age = DogProfile.ageLabel(birthYear: birthYear) {
-                LabeledContent("年齡", value: age)
+                LabeledContent("Age", value: age)
             }
 
             Button {
                 Task { await saveDog() }
             } label: {
                 HStack {
-                    Text(savingDog ? "儲存中…" : "儲存狗狗資料")
+                    Text(savingDog ? String(localized: "Saving…") : String(localized: "Save Dog Info"))
                     Spacer()
                     if savingDog { ProgressView() }
                 }
@@ -93,22 +93,22 @@ struct SettingsView: View {
                     .foregroundStyle(dogMessage.isError ? Color.alertRed : Color.walk)
             }
         } header: {
-            Text("狗狗資料")
+            Text("Dog Info")
         } footer: {
             Text(store.dog.loaded
-                 ? "名字會帶入每次散步記錄與 AI 週報。儲存需要網路。"
-                 : "需要網路才能載入與編輯狗狗資料。")
+                 ? String(localized: "Your dog’s name appears on every walk and in AI weekly reports. Saving requires an internet connection.")
+                 : String(localized: "An internet connection is needed to load and edit your dog’s info."))
         }
     }
 
     // MARK: - 帳號
 
     private var accountSection: some View {
-        Section("帳號") {
+        Section("Account") {
             if let email = auth.userEmail {
                 LabeledContent("Email", value: email)
             }
-            Button("登出") { Task { try? await auth.signOut() } }
+            Button("Sign Out") { Task { try? await auth.signOut() } }
                 .tint(Color.ink)
         }
     }
@@ -119,7 +119,7 @@ struct SettingsView: View {
                 confirmDelete = true
             } label: {
                 HStack {
-                    Text(deleting ? "刪除中…" : "刪除帳號")
+                    Text(deleting ? String(localized: "Deleting…") : String(localized: "Delete Account"))
                     Spacer()
                     if deleting { ProgressView() }
                 }
@@ -128,7 +128,7 @@ struct SettingsView: View {
                 Text(accountError).font(.footnote).foregroundStyle(Color.alertRed)
             }
         } footer: {
-            Text("永久刪除帳號與所有雲端、手機上的資料。需要網路。")
+            Text("Permanently delete your account and all data in the cloud and on this phone. Requires an internet connection.")
         }
     }
 
@@ -150,9 +150,9 @@ struct SettingsView: View {
         defer { savingDog = false }
         do {
             try await store.dog.save(userID: userID, name: name, gender: gender, birthYear: birthYear)
-            dogMessage = ("已儲存", false)
+            dogMessage = (String(localized: "Saved"), false)
         } catch {
-            dogMessage = ("儲存失敗：\(error.localizedDescription)", true)
+            dogMessage = (String(localized: "Couldn’t save: \(error.localizedDescription)"), true)
         }
     }
 
@@ -165,7 +165,7 @@ struct SettingsView: View {
             try await auth.deleteAccount()
         } catch {
             deleting = false
-            accountError = "刪除失敗，請確認網路後再試一次（\(error.localizedDescription)）"
+            accountError = String(localized: "Couldn’t delete your account. Check your connection and try again. (\(error.localizedDescription))")
             return
         }
         store.wipeLocalData(userID: userID, in: context)

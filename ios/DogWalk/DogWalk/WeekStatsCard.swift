@@ -45,30 +45,30 @@ struct WeekStatsCard: View {
 
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                Text("近 7 天每日散步分鐘")
+                Text("Daily walk minutes, last 7 days")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.muted)
                 Spacer()
-                Text("總時長 \(formatDuration(totalDuration))")
+                Text("Total \(formatDuration(totalDuration))")
                     .font(.caption).foregroundStyle(Color.muted)
             }
 
             trendChart(bars)
 
             HStack(spacing: 8) {
-                statTile("\(totalWalks)", "散步次數", fg: .walk, bg: .walkBg)
-                statTile("\(weekPoops.count)", "便便次數", fg: .poop, bg: .poopBg)
-                statTile("\(abnormal)", "異常便便",
+                statTile("\(totalWalks)", "Walks", fg: .walk, bg: .walkBg)
+                statTile("\(weekPoops.count)", "Poops", fg: .poop, bg: .poopBg)
+                statTile("\(abnormal)", "Unusual poops",
                          fg: abnormal > 0 ? .alertRed : .muted,
                          bg: abnormal > 0 ? .alertBg : Color.ink.opacity(0.05))
             }
 
             if !weekPoops.isEmpty {
                 Divider()
-                distribution("形狀分布", items: Consistency.allCases.map { c in
+                distribution("Consistency breakdown", items: Consistency.allCases.map { c in
                     (c.label, c.isAbnormal, nil, weekPoops.filter { $0.consistency == c }.count)
                 })
-                distribution("顏色分布", items: PoopColor.allCases.map { c in
+                distribution("Color breakdown", items: PoopColor.allCases.map { c in
                     (c.label, c.isAbnormal, Color(hex: c.swatchHex), weekPoops.filter { $0.color == c }.count)
                 })
             }
@@ -83,8 +83,8 @@ struct WeekStatsCard: View {
     private func trendChart(_ bars: [DayBar]) -> some View {
         Chart(bars) { bar in
             BarMark(
-                x: .value("日期", bar.day, unit: .day),
-                y: .value("分鐘", bar.minutes),
+                x: .value("Date", bar.day, unit: .day),
+                y: .value("Minutes", bar.minutes),
                 width: .ratio(0.5)
             )
             .foregroundStyle(Color.walk)
@@ -98,14 +98,14 @@ struct WeekStatsCard: View {
                 }
             }
             .accessibilityLabel(bar.day.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "zh-TW"))))
-            .accessibilityValue("\(bar.walkCount) 次，\(bar.minutes) 分鐘")
+            .accessibilityValue(String(localized: "\(bar.walkCount) walks, \(bar.minutes) min"))
         }
         .chartXAxis {
             AxisMarks(values: .stride(by: .day)) { value in
                 AxisValueLabel {
                     if let date = value.as(Date.self) {
                         Text(Calendar.current.isDateInToday(date)
-                             ? "今天"
+                             ? String(localized: "Today")
                              : date.formatted(.dateTime.weekday(.narrow).locale(Locale(identifier: "zh-TW"))))
                             .font(.caption2)
                             .foregroundStyle(Color.muted)
@@ -127,7 +127,7 @@ struct WeekStatsCard: View {
     // MARK: - 分布
 
     private func distribution(
-        _ title: String,
+        _ title: LocalizedStringKey,
         items: [(label: String, abnormal: Bool, swatch: Color?, count: Int)]
     ) -> some View {
         let total = max(items.map(\.count).reduce(0, +), 1)
@@ -169,7 +169,7 @@ struct WeekStatsCard: View {
         }
     }
 
-    private func statTile(_ value: String, _ label: String, fg: Color, bg: Color) -> some View {
+    private func statTile(_ value: String, _ label: LocalizedStringKey, fg: Color, bg: Color) -> some View {
         VStack(spacing: 2) {
             Text(value).font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(fg)
             Text(label).font(.caption2).foregroundStyle(fg.opacity(0.75))

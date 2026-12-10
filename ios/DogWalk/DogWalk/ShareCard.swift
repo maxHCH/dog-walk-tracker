@@ -29,7 +29,7 @@ struct ShareCardData {
             ?? walk.startedAt.formatted(hm)
         duration = walk.durationSec.map(formatDuration) ?? "—"
         distance = walk.distanceM.map { formatDistance(Double($0)) } ?? "—"
-        poops = "\(walk.poops.count) 次"
+        poops = String(localized: "\(walk.poops.count) times")
         if let w = walk.weather {
             weather = w.tempC.map { "\(w.status.label) \(Int($0.rounded()))°C" } ?? w.status.label
             weatherSymbol = w.status.symbol
@@ -125,7 +125,7 @@ private struct ShareCard: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("\(data.dogName)的散步")
+                        Text(String(localized: "\(data.dogName)'s walk"))
                             .font(.system(size: 22, weight: .semibold, design: .serif))
                             .foregroundStyle(Color.ink)
                         Text("\(data.dateText) · \(data.timeRange)")
@@ -142,9 +142,9 @@ private struct ShareCard: View {
                 }
 
                 HStack(spacing: 0) {
-                    stat("時間", data.duration, color: .walk)
-                    stat("距離", data.distance, color: .walk)
-                    stat("便便", data.poops, color: .poop)
+                    stat(String(localized: "Time"), data.duration, color: .walk)
+                    stat(String(localized: "Distance"), data.distance, color: .walk)
+                    stat(String(localized: "Poop"), data.poops, color: .poop)
                 }
             }
             .padding(.horizontal, 20)
@@ -204,7 +204,7 @@ private struct ShareCard: View {
 struct ShareCardSheet: View {
     let walk: Walk
     /// 從詳情頁開是「分享散步」；剛結束散步時跳出來則是「散步完成！」
-    var title = "分享散步"
+    var title = String(localized: "Share Walk")
 
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage?
@@ -218,8 +218,8 @@ struct ShareCardSheet: View {
                         .padding(.horizontal, 32)
                     if let image {
                         let shared = Image(uiImage: image)
-                        ShareLink(item: shared, preview: SharePreview("散步紀錄", image: shared)) {
-                            Label("分享", systemImage: "square.and.arrow.up")
+                        ShareLink(item: shared, preview: SharePreview(String(localized: "Walk"), image: shared)) {
+                            Label("Share", systemImage: "square.and.arrow.up")
                                 .font(.body.weight(.semibold))
                                 .frame(width: 220)
                                 .padding(.vertical, 14)
@@ -234,7 +234,7 @@ struct ShareCardSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Done") { dismiss() }
                 }
             }
             .task {
@@ -256,7 +256,7 @@ struct ShareCardSheet: View {
             RoundedRectangle(cornerRadius: 16)
                 .fill(Color.surface)
                 .aspectRatio(ratio, contentMode: .fit)
-                .overlay(ProgressView("製作中…"))
+                .overlay(ProgressView("Creating…"))
         }
     }
 }

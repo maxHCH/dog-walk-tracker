@@ -19,13 +19,13 @@ struct ContentView: View {
                 // 底部分頁：對照網頁版的 BottomNav.vue
                 TabView(selection: $tab) {
                     WalkView(userID: userID)
-                        .tabItem { Label("散步", systemImage: "figure.walk") }
+                        .tabItem { Label("Walk", systemImage: "figure.walk") }
                         .tag(Tab.walk)
                     HistoryView(userID: userID)
-                        .tabItem { Label("歷史", systemImage: "calendar") }
+                        .tabItem { Label("History", systemImage: "calendar") }
                         .tag(Tab.history)
                     SettingsView(userID: userID)
-                        .tabItem { Label("設定", systemImage: "gearshape") }
+                        .tabItem { Label("Settings", systemImage: "gearshape") }
                         .tag(Tab.settings)
                 }
                 .tint(Color.walk)

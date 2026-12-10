@@ -39,7 +39,7 @@ struct WalkDetailView: View {
                     }
                     summary
                     if !walk.poops.isEmpty {
-                        section("便便", systemImage: "pawprint.fill") {
+                        section("Poops", systemImage: "pawprint.fill") {
                             VStack(alignment: .leading, spacing: 8) {
                                 ForEach(walk.poops.sorted { $0.loggedAt < $1.loggedAt }) { poop in
                                     HStack {
@@ -56,7 +56,7 @@ struct WalkDetailView: View {
                         }
                     }
                     if let note = walk.note {
-                        section("備註", systemImage: "note.text") {
+                        section("Notes", systemImage: "note.text") {
                             Text(note).font(.subheadline).foregroundStyle(Color.ink)
                         }
                     }
@@ -77,7 +77,7 @@ struct WalkDetailView: View {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .tint(Color.walk)
-                .accessibilityLabel("分享散步")
+                .accessibilityLabel("Share walk")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button(role: .destructive) {
@@ -86,16 +86,16 @@ struct WalkDetailView: View {
                     Image(systemName: "trash")
                 }
                 .tint(Color.alertRed)
-                .accessibilityLabel("刪除散步")
+                .accessibilityLabel("Delete walk")
                 .confirmationDialog(
-                    "刪除這次散步與其便便記錄？",
+                    "Delete this walk and its poop logs?",
                     isPresented: $confirmingDelete,
                     titleVisibility: .visible
                 ) {
-                    Button("刪除", role: .destructive, action: onDelete)
-                    Button("取消", role: .cancel) {}
+                    Button("Delete", role: .destructive, action: onDelete)
+                    Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("刪除後無法復原，雲端的記錄也會一起刪除。")
+                    Text("This can't be undone. The cloud copy will be deleted too.")
                 }
             }
         }
@@ -114,10 +114,10 @@ struct WalkDetailView: View {
             MapPolyline(coordinates: coordinates)
                 .stroke(Color.walk, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
             if let start = coordinates.first {
-                Marker("起點", systemImage: "figure.walk", coordinate: start).tint(Color.walk)
+                Marker("Start", systemImage: "figure.walk", coordinate: start).tint(Color.walk)
             }
             if let end = coordinates.last {
-                Marker("終點", systemImage: "flag.checkered", coordinate: end).tint(Color.clay)
+                Marker("Finish", systemImage: "flag.checkered", coordinate: end).tint(Color.clay)
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
@@ -130,9 +130,9 @@ struct WalkDetailView: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                tile("時長", formatDuration(walk.durationSec ?? 0), fg: .walk, bg: .walkBg)
-                tile("距離", walk.distanceM.map { formatDistance(Double($0)) } ?? "—", fg: .walk, bg: .walkBg)
-                tile("便便", "\(walk.poops.count) 次", fg: .poop, bg: .poopBg)
+                tile("Duration", formatDuration(walk.durationSec ?? 0), fg: .walk, bg: .walkBg)
+                tile("Distance", walk.distanceM.map { formatDistance(Double($0)) } ?? "—", fg: .walk, bg: .walkBg)
+                tile("Poops", String(localized: "\(walk.poops.count) times"), fg: .poop, bg: .poopBg)
             }
             HStack(spacing: 8) {
                 if let weather = walk.weather {
@@ -148,13 +148,13 @@ struct WalkDetailView: View {
     private func weatherText(_ weather: Weather) -> String {
         var text = weather.status.label
         if let temp = weather.tempC { text += " \(Int(temp.rounded()))°" }
-        if let humidity = weather.humidity { text += " · 濕度 \(Int(humidity.rounded()))%" }
+        if let humidity = weather.humidity { text += " · " + String(localized: "Humidity \(Int(humidity.rounded()))%") }
         return text
     }
 
     // MARK: - 元件
 
-    private func tile(_ title: String, _ value: String, fg: Color, bg: Color) -> some View {
+    private func tile(_ title: LocalizedStringKey, _ value: String, fg: Color, bg: Color) -> some View {
         VStack(spacing: 2) {
             Text(title).font(.caption).foregroundStyle(fg.opacity(0.7))
             Text(value).font(.body.weight(.bold)).monospacedDigit().foregroundStyle(fg)
@@ -177,7 +177,7 @@ struct WalkDetailView: View {
     }
 
     private func section<Content: View>(
-        _ title: String, systemImage: String, @ViewBuilder content: () -> Content
+        _ title: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(title, systemImage: systemImage)
