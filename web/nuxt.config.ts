@@ -21,8 +21,8 @@ export default defineNuxtConfig({
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: '狗狗散步記錄',
-      short_name: '散步記錄',
+      name: '嗅 Sniffari',
+      short_name: '嗅',
       description: '散步計時、便便健康記錄與趨勢分析',
       lang: 'zh-TW',
       theme_color: '#0F6E56',
@@ -74,7 +74,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: '狗狗散步記錄',
+      title: '嗅 Sniffari',
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       // 關鍵內聯樣式：在打包 CSS 載入前就替 html 鋪上奶油底色，
       // 避免冷啟動／深色模式下先閃一下黑畫面。
@@ -84,7 +84,7 @@ export default defineNuxtConfig({
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
-        { name: 'apple-mobile-web-app-title', content: '散步記錄' },
+        { name: 'apple-mobile-web-app-title', content: '嗅' },
       ],
       link: [
         { rel: 'icon', type: 'image/png', href: '/favicon.png' },

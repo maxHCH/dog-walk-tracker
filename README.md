@@ -1,4 +1,4 @@
-# 🐕 狗狗散步記錄 Dog Walk Tracker
+# 🐕 嗅 Sniffari — 狗狗散步記錄
 
 手機優先的散步 & 排便健康記錄 App，搭配 Claude AI 趨勢分析。
 Nuxt 4 + Vue 3 + Tailwind + Supabase。

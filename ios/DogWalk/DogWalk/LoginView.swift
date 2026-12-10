@@ -42,7 +42,7 @@ struct LoginView: View {
                 .tracking(2.5)
                 .foregroundStyle(Color.clay)
                 .padding(.top, 16)
-            Text("Dog Walk Log")
+            Text("Sniffari")
                 .font(.system(size: 30, weight: .semibold, design: .serif))
                 .foregroundStyle(Color.ink)
                 .padding(.top, 8)

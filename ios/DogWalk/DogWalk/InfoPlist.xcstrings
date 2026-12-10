@@ -1,42 +1,60 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "NSLocationWhenInUseUsageDescription" : {
-      "comment" : "Location permission prompt",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Records your walk route and distance. Location is only tracked after you tap Start Walk."
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "App name on the Home Screen",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Sniffari"
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記錄散步路線與距離，只在你按下「開始散步」後追蹤。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嗅"
           }
         }
       }
     },
-    "NSPhotoLibraryAddUsageDescription" : {
-      "comment" : "Photo library add permission prompt",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Saves your walk share cards to Photos."
+    "NSLocationWhenInUseUsageDescription": {
+      "comment": "Location permission prompt",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Records your walk route and distance. Location is only tracked after you tap Start Walk."
           }
         },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把散步分享卡儲存到相簿。"
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄散步路線與距離，只在你按下「開始散步」後追蹤。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "comment": "Photo library add permission prompt",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Saves your walk share cards to Photos."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把散步分享卡儲存到相簿。"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

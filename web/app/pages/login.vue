@@ -75,7 +75,7 @@ function translateError(msg: string): string {
     <div class="mb-9 text-center">
       <Icon name="lucide:dog" class="text-6xl text-walk" />
       <p class="eyebrow mt-4 text-clay">Dog Walk Tracker</p>
-      <h1 class="mt-2 font-serif text-3xl font-semibold text-ink">狗狗散步記錄</h1>
+      <h1 class="mt-2 font-serif text-3xl font-semibold text-ink">嗅 Sniffari</h1>
       <p class="mt-2 text-sm text-muted">記錄散步與便便，AI 守護毛孩健康</p>
     </div>
 

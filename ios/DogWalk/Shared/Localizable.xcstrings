@@ -789,16 +789,6 @@
         }
       }
     },
-    "Dog Walk Log": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "狗狗散步記錄"
-          }
-        }
-      }
-    },
     "DOG WALK TRACKER": {
       "localizations": {
         "zh-Hant": {
@@ -808,9 +798,6 @@
           }
         }
       }
-    },
-    "DogWalk": {
-      "shouldTranslate": false
     },
     "Done": {
       "localizations": {
@@ -1694,6 +1681,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "不太動"
+          }
+        }
+      }
+    },
+    "Sniffari": {
+      "comment": "Login screen title (brand name). In Chinese show both names.",
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嗅 Sniffari"
           }
         }
       }

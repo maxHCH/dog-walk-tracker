@@ -153,7 +153,8 @@ private struct ShareCard: View {
 
             HStack {
                 Spacer()
-                Label("DogWalk", systemImage: "pawprint.fill")
+                // 品牌名不翻譯：用 verbatim 避免被當成要查翻譯的字串（"Sniffari" 這個 key 在登入頁會翻成「嗅 Sniffari」）
+                Label { Text(verbatim: "Sniffari") } icon: { Image(systemName: "pawprint.fill") }
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color.walk.opacity(0.8))
             }

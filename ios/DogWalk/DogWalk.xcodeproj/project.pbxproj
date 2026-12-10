@@ -387,6 +387,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DogWalk/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
+				INFOPLIST_KEY_CFBundleDisplayName = Sniffari;
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves your walk share cards to Photos.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Records your walk route and distance. Location is only tracked after you tap Start Walk.";
@@ -425,6 +426,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DogWalk/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
+				INFOPLIST_KEY_CFBundleDisplayName = Sniffari;
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves your walk share cards to Photos.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Records your walk route and distance. Location is only tracked after you tap Start Walk.";
@@ -459,7 +461,7 @@
 				DEVELOPMENT_TEAM = BNFPLHB66Z;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DogWalkWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = DogWalk;
+				INFOPLIST_KEY_CFBundleDisplayName = Sniffari;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -489,7 +491,7 @@
 				DEVELOPMENT_TEAM = BNFPLHB66Z;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DogWalkWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = DogWalk;
+				INFOPLIST_KEY_CFBundleDisplayName = Sniffari;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
