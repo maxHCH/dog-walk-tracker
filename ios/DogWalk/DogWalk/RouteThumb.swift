@@ -24,7 +24,7 @@ struct RouteThumb: View {
 /// 把經緯度等比例縮放進畫框。
 /// 經度要乘上 cos(緯度) 修正：越往高緯度，一度經度代表的實際距離越短，
 /// 不修正的話路線會被橫向拉寬（台灣緯度約 25°，差異約 10%）。
-private struct RouteShape: Shape {
+struct RouteShape: Shape {
     let route: [[Double]]
 
     func path(in rect: CGRect) -> Path {

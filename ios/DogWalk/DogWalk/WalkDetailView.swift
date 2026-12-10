@@ -13,6 +13,7 @@ struct WalkDetailView: View {
     // 確認框必須掛在這一頁：iOS 26 起確認框會以泡泡形式指向觸發的按鈕，
     // 掛在列表頁的話，列表被詳情頁蓋住時就不會顯示，要退回去才看得到
     @State private var confirmingDelete = false
+    @State private var sharing = false
 
     private var route: [[Double]] { decodeRoute(walk.routeData) }
     private var coordinates: [CLLocationCoordinate2D] {
@@ -65,7 +66,19 @@ struct WalkDetailView: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $sharing) {
+            ShareCardSheet(walk: walk)
+        }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    sharing = true
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .tint(Color.walk)
+                .accessibilityLabel("分享散步")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button(role: .destructive) {
                     confirmingDelete = true

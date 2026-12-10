@@ -387,6 +387,7 @@
 				INFOPLIST_FILE = DogWalk/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把散步分享卡儲存到相簿。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "記錄散步路線與距離，只在你按下「開始散步」後追蹤。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -424,6 +425,7 @@
 				INFOPLIST_FILE = DogWalk/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "把散步分享卡儲存到相簿。";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "記錄散步路線與距離，只在你按下「開始散步」後追蹤。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
