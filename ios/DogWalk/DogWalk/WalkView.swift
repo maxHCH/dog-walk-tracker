@@ -20,6 +20,8 @@ struct WalkView: View {
     /// 剛結束的散步：結束畫面收起後，接著跳出分享卡
     @State private var endedWalk: Walk?
     @State private var walkToShare: Walk?
+    /// 打開結束畫面那一刻算出的「建議結束點」
+    @State private var endTrim: EndTrim?
 
     init(userID: UUID) {
         self.userID = userID
@@ -65,9 +67,10 @@ struct WalkView: View {
                     walk: walk,
                     distanceM: store.location.distanceM,
                     detectedWeather: walk.weather,
-                    weatherLoading: store.isFetchingWeather
-                ) { note, energy, weather in
-                    store.endWalk(walk, note: note, energy: energy, weather: weather, in: context)
+                    weatherLoading: store.isFetchingWeather,
+                    trim: endTrim
+                ) { note, energy, weather, trim in
+                    store.endWalk(walk, note: note, energy: energy, weather: weather, trim: trim, in: context)
                     endedWalk = walk
                 }
             }
@@ -79,7 +82,12 @@ struct WalkView: View {
         .task {
             store.sync.startNetworkMonitoring()
             store.resumeTrackingIfNeeded(activeWalk: activeWalk, in: context)
+            // 從提醒通知冷啟動 App 時，請求比畫面早到
+            if store.endSheetRequested { openEndSheet() }
             await syncNow()
+        }
+        .onChange(of: store.endSheetRequested) { _, requested in
+            if requested { openEndSheet() }
         }
         // 狗名：先用快取，再背景更新。不跟同步綁在一起，各自失敗互不影響
         .task { await store.dog.load(userID: userID) }
@@ -182,7 +190,7 @@ struct WalkView: View {
             Spacer()
 
             Button {
-                showEndSheet = true
+                openEndSheet()
             } label: {
                 Text("結束散步")
                     .font(.body.weight(.semibold))
@@ -195,6 +203,15 @@ struct WalkView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
         }
+    }
+
+    private func openEndSheet() {
+        store.endSheetRequested = false
+        guard let walk = activeWalk, !showEndSheet else { return }
+        endTrim = store.endTrimSuggestion(for: walk)
+        // 其他 sheet（例如記錄便便）開著時，先收掉再開結束畫面
+        showPoopSheet = false
+        showEndSheet = true
     }
 
     // MARK: - 狀態列（同步狀態；登出移到設定分頁）

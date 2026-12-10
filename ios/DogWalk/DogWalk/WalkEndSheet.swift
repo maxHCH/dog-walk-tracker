@@ -8,7 +8,9 @@ struct WalkEndSheet: View {
     /// 開始散步時自動偵測到的天氣；偵測較慢時，畫面開著也會更新進來
     let detectedWeather: Weather?
     let weatherLoading: Bool
-    let onConfirm: (_ note: String?, _ energy: EnergyLevel?, _ weather: Weather?) -> Void
+    /// 偵測到「其實早就回到家 / 停下來了」時的建議結束點，沒有就是 nil
+    let trim: EndTrim?
+    let onConfirm: (_ note: String?, _ energy: EnergyLevel?, _ weather: Weather?, _ trim: EndTrim?) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var status: WeatherStatus?
@@ -17,6 +19,8 @@ struct WalkEndSheet: View {
     @State private var note = ""
     /// 讓 onAppear 只帶入一次偵測值，之後以使用者的選擇為準
     @State private var didPrefill = false
+    /// 是否採用建議的結束時間。預設採用：晚了 10 分鐘以上才按結束，多半就是忘了
+    @State private var useTrim = true
 
     var body: some View {
         NavigationStack {
@@ -24,6 +28,7 @@ struct WalkEndSheet: View {
                 Color.cream.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
+                        if let trim { trimNotice(trim) }
                         summary
                         weatherSection
                         energySection
@@ -47,13 +52,41 @@ struct WalkEndSheet: View {
 
     // MARK: - 區塊
 
+    private var appliedTrim: EndTrim? { useTrim ? trim : nil }
+
+    private func trimNotice(_ trim: EndTrim) -> some View {
+        let hm = trim.endedAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+        let extra = formatDuration(Int(Date().timeIntervalSince(trim.endedAt)))
+        let what = trim.reason == .home ? "就回到起點了" : "之後就幾乎沒有移動"
+        return VStack(alignment: .leading, spacing: 10) {
+            Label("好像忘了按結束？", systemImage: "clock.badge.exclamationmark")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.clay)
+            Text("你大約 \(hm) \(what)，之後多記了 \(extra)。")
+                .font(.subheadline)
+                .foregroundStyle(Color.ink)
+            Toggle("以 \(hm) 作為結束時間", isOn: $useTrim)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.ink)
+                .tint(Color.walk)
+        }
+        .padding(14)
+        .background(Color.poopBg)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
     private var summary: some View {
         HStack(spacing: 8) {
-            TimelineView(.periodic(from: walk.startedAt, by: 1)) { timeline in
-                tile("時長", formatDuration(Int(timeline.date.timeIntervalSince(walk.startedAt))),
+            if let trim = appliedTrim {
+                tile("時長", formatDuration(Int(trim.endedAt.timeIntervalSince(walk.startedAt))),
                      fg: .walk, bg: .walkBg)
+            } else {
+                TimelineView(.periodic(from: walk.startedAt, by: 1)) { timeline in
+                    tile("時長", formatDuration(Int(timeline.date.timeIntervalSince(walk.startedAt))),
+                         fg: .walk, bg: .walkBg)
+                }
             }
-            tile("距離", formatDistance(distanceM), fg: .walk, bg: .walkBg)
+            tile("距離", formatDistance(appliedTrim?.distanceM ?? distanceM), fg: .walk, bg: .walkBg)
             tile("便便", "\(walk.poops.count) 次", fg: .poop, bg: .poopBg)
         }
     }
@@ -125,7 +158,7 @@ struct WalkEndSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14))
             }
             Button {
-                onConfirm(note.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty, energy, buildWeather())
+                onConfirm(note.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty, energy, buildWeather(), appliedTrim)
                 dismiss()
             } label: {
                 Text("結束散步")

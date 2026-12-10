@@ -13,11 +13,18 @@ final class WalkStore {
     let dog = DogProfile()
     let pull = PullService()
     let liveActivity = WalkLiveActivity()
+    let reminder = WalkReminder()
+    /// 使用者點了「回到家了嗎？」之類的提醒通知：散步分頁看到就打開結束畫面
+    var endSheetRequested = false
     /// 給結束畫面顯示「偵測中…」，也避免重複發出請求
     private(set) var isFetchingWeather = false
 
     /// 沒設定狗狗資料時的預設名字（walk_sessions.dog_name 不可為空）
     nonisolated static let fallbackDogName = "我家狗狗"
+
+    init() {
+        reminder.onOpenEndSheet = { [weak self] in self?.endSheetRequested = true }
+    }
 
     /// 開始散步。回傳新建立的記錄，本機立刻就有完整資料。
     @discardableResult
@@ -33,17 +40,24 @@ final class WalkStore {
     }
 
     /// 結束散步：補上結束時間、時長，以及結束畫面填的天氣、活力、備註。
+    /// trim：使用者接受「其實早就回到家了」的修正時，結束時間與路線改用那時的。
     func endWalk(
         _ walk: Walk,
         note: String?,
         energy: EnergyLevel?,
         weather: Weather?,
+        trim: EndTrim? = nil,
         in context: ModelContext
     ) {
-        let endedAt = Date()
-        let gps = location.snapshot()
+        let endedAt = trim?.endedAt ?? Date()
+        var gps = location.snapshot()
+        if let trim {
+            let route = Array(currentRoute(of: walk).prefix(trim.pointCount))
+            gps = (Int(trim.distanceM.rounded()), try? JSONEncoder().encode(route))
+        }
         location.stop()
         liveActivity.end()
+        reminder.end()
 
         walk.endedAt = endedAt
         walk.durationSec = max(0, Int(endedAt.timeIntervalSince(walk.startedAt)))
@@ -99,6 +113,7 @@ final class WalkStore {
     func wipeLocalData(userID: UUID, in context: ModelContext) {
         location.stop()
         liveActivity.endAll()
+        reminder.end()
         do {
             try context.delete(model: Walk.self, where: #Predicate { $0.userID == userID })
             try context.delete(model: Poop.self, where: #Predicate { $0.userID == userID })
@@ -139,12 +154,24 @@ final class WalkStore {
             guard let self else { return }
             self.persistProgress(of: walk, in: context)
             self.liveActivity.update(distanceM: self.location.distanceM, poopCount: walk.poops.count)
+            if let last = self.location.route.last { self.reminder.track(last) }
         }
         location.start(
             since: walk.startedAt,
             distanceM: Double(walk.distanceM ?? 0),
             route: savedRoute
         )
+        reminder.begin(dogName: walk.dogName, route: savedRoute)
+    }
+
+    /// 結束畫面用：如果其實早就回到家 / 停下來很久，回傳建議的結束點
+    func endTrimSuggestion(for walk: Walk) -> EndTrim? {
+        EndTrim.suggest(route: currentRoute(of: walk), startedAt: walk.startedAt)
+    }
+
+    /// 目前的路線：追蹤中用記憶體裡最新的，否則（例如沒授權定位）用本機已存的
+    private func currentRoute(of walk: Walk) -> [[Double]] {
+        location.route.isEmpty ? decodeRoute(walk.routeData) : location.route
     }
 
     /// 背景抓這趟散步的天氣，抓到就寫進本機。對應網頁版 walk.vue 的 onStart。
