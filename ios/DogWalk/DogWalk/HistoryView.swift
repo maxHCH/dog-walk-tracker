@@ -194,8 +194,7 @@ struct HistoryView: View {
         let calendar = Calendar.current
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
-        return day.formatted(.dateTime.month(.wide).day().weekday(.abbreviated)
-            .locale(Locale(identifier: "zh-TW")))
+        return day.formatted(.dateTime.month(.wide).day().weekday(.abbreviated))
     }
 
     @ViewBuilder
@@ -294,7 +293,7 @@ struct WalkMetaRow: View {
             Label("\(walk.poops.count) poops", systemImage: "pawprint.fill")
         }
         if let weather = walk.weather {
-            Label(weather.tempC.map { "\(Int($0.rounded()))°" } ?? weather.status.label,
+            Label(weather.tempC.map { formatTemperature($0, narrow: true) } ?? weather.status.label,
                   systemImage: weather.status.symbol)
         }
         if let energy = walk.energy {

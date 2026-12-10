@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ km": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 公里"
-          }
-        }
-      }
-    },
     "%@ Walk Recap": {
       "localizations": {
         "zh-Hant": {
@@ -91,16 +81,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 小時 %lld 分"
-          }
-        }
-      }
-    },
-    "%lld m": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 公尺"
           }
         }
       }
@@ -1088,16 +1068,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "繼續散步"
-          }
-        }
-      }
-    },
-    "km": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "公里"
           }
         }
       }
@@ -2145,9 +2115,6 @@
           }
         }
       }
-    },
-    "°C": {
-      "shouldTranslate": false
     }
   },
   "version": "1.0"

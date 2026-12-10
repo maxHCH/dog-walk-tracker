@@ -21,17 +21,16 @@ struct ShareCardData {
     var route: [[Double]]
 
     init(walk: Walk) {
-        let zhTW = Locale(identifier: "zh-TW")
-        let hm = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute().locale(zhTW)
+        let hm = Date.FormatStyle.dateTime.hour().minute()
         dogName = walk.dogName.isEmpty ? WalkStore.fallbackDogName : walk.dogName
-        dateText = walk.startedAt.formatted(.dateTime.month().day().weekday().locale(zhTW))
+        dateText = walk.startedAt.formatted(.dateTime.month().day().weekday())
         timeRange = walk.endedAt.map { "\(walk.startedAt.formatted(hm)) – \($0.formatted(hm))" }
             ?? walk.startedAt.formatted(hm)
         duration = walk.durationSec.map(formatDuration) ?? "—"
         distance = walk.distanceM.map { formatDistance(Double($0)) } ?? "—"
         poops = String(localized: "\(walk.poops.count) times")
         if let w = walk.weather {
-            weather = w.tempC.map { "\(w.status.label) \(Int($0.rounded()))°C" } ?? w.status.label
+            weather = w.tempC.map { "\(w.status.label) \(formatTemperature($0))" } ?? w.status.label
             weatherSymbol = w.status.symbol
         }
         route = decodeRoute(walk.routeData)
@@ -163,7 +162,6 @@ private struct ShareCard: View {
         }
         .frame(width: ShareCardRenderer.size.width, height: ShareCardRenderer.size.height)
         .background(Color.cream)
-        .environment(\.locale, Locale(identifier: "zh-TW"))
     }
 
     @ViewBuilder

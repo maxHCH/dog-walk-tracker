@@ -102,8 +102,7 @@ struct WalkDetailView: View {
     }
 
     private var title: String {
-        walk.startedAt.formatted(.dateTime.month().day().hour().minute()
-            .locale(Locale(identifier: "zh-TW")))
+        walk.startedAt.formatted(.dateTime.month().day().hour().minute())
     }
 
     // MARK: - 地圖
@@ -147,7 +146,7 @@ struct WalkDetailView: View {
 
     private func weatherText(_ weather: Weather) -> String {
         var text = weather.status.label
-        if let temp = weather.tempC { text += " \(Int(temp.rounded()))°" }
+        if let temp = weather.tempC { text += " " + formatTemperature(temp) }
         if let humidity = weather.humidity { text += " · " + String(localized: "Humidity \(Int(humidity.rounded()))%") }
         return text
     }

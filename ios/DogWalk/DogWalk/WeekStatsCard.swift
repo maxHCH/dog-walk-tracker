@@ -97,7 +97,7 @@ struct WeekStatsCard: View {
                         .foregroundStyle(Color.ink)
                 }
             }
-            .accessibilityLabel(bar.day.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "zh-TW"))))
+            .accessibilityLabel(bar.day.formatted(.dateTime.weekday(.wide)))
             .accessibilityValue(String(localized: "\(bar.walkCount) walks, \(bar.minutes) min"))
         }
         .chartXAxis {
@@ -106,7 +106,7 @@ struct WeekStatsCard: View {
                     if let date = value.as(Date.self) {
                         Text(Calendar.current.isDateInToday(date)
                              ? String(localized: "Today")
-                             : date.formatted(.dateTime.weekday(.narrow).locale(Locale(identifier: "zh-TW"))))
+                             : date.formatted(.dateTime.weekday(.narrow)))
                             .font(.caption2)
                             .foregroundStyle(Color.muted)
                     }

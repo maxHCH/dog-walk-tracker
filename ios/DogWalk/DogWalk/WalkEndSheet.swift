@@ -55,7 +55,7 @@ struct WalkEndSheet: View {
     private var appliedTrim: EndTrim? { useTrim ? trim : nil }
 
     private func trimNotice(_ trim: EndTrim) -> some View {
-        let hm = trim.endedAt.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+        let hm = trim.endedAt.formatted(.dateTime.hour().minute())
         let extra = formatDuration(Int(Date().timeIntervalSince(trim.endedAt)))
         let message: Text = trim.reason == .home
             ? Text("Looks like you got back to your starting point around \(hm), and the walk kept recording for another \(extra).")
@@ -116,7 +116,7 @@ struct WalkEndSheet: View {
                     .frame(width: 100)
                     .background(Color.surface)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                Text("°C").font(.subheadline).foregroundStyle(Color.muted)
+                Text(temperatureUnitSymbol).font(.subheadline).foregroundStyle(Color.muted)
             }
         }
     }
@@ -231,7 +231,7 @@ struct WalkEndSheet: View {
 
     private func apply(_ weather: Weather) {
         status = weather.status
-        tempText = weather.tempC.map { String(format: "%.0f", $0) } ?? ""
+        tempText = weather.tempC.map(Self.tempInput) ?? ""
     }
 
     /// 對應 WalkEndSheet.vue 的 buildWeather：
@@ -239,16 +239,22 @@ struct WalkEndSheet: View {
     /// 溫度：沒改就保留偵測到的小數，改了以使用者輸入為準。
     private func buildWeather() -> Weather? {
         guard let status else { return nil }
-        let typed = Double(tempText.trimmingCharacters(in: .whitespaces))
+        // 輸入框用地區單位（美國是 °F），存檔一律換回攝氏
+        let typed = Double(tempText.trimmingCharacters(in: .whitespaces)).map(preferredToCelsius)
         guard let detected = detectedWeather, detected.status == status else {
             return Weather(code: status.representativeCode, status: status, tempC: typed, humidity: nil)
         }
-        let untouched = tempText == detected.tempC.map { String(format: "%.0f", $0) } ?? ""
+        let untouched = tempText == detected.tempC.map(Self.tempInput) ?? ""
         return Weather(
             code: detected.code,
             status: status,
             tempC: untouched ? detected.tempC : typed,
             humidity: detected.humidity
         )
+    }
+
+    /// 攝氏 → 輸入框顯示的整數（地區單位）
+    private static func tempInput(_ celsius: Double) -> String {
+        String(Int(celsiusToPreferred(celsius).rounded()))
     }
 }

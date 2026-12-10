@@ -15,10 +15,3 @@ nonisolated struct WalkActivityAttributes: ActivityAttributes {
     var startedAt: Date
     var dogName: String
 }
-
-/// 公尺 → 顯示字串。移植自 web/app/utils/geo.ts 的 formatDistance。
-nonisolated func formatDistance(_ meters: Double) -> String {
-    meters >= 1000
-        ? String(localized: "\((meters / 1000).formatted(.number.precision(.fractionLength(2)))) km")
-        : String(localized: "\(Int(meters.rounded())) m")
-}

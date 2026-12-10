@@ -279,7 +279,8 @@ struct YearRecapView: View {
     private var distancePage: some View {
         RecapPage(background: .walk) {
             caption("Distance walked together", dark: true)
-            bigNumber(String(format: stats.totalKm >= 100 ? "%.0f" : "%.1f", stats.totalKm), unit: String(localized: "km"), color: .white)
+            let distance = formatDistanceSplit(Double(stats.totalM), fractionDigits: stats.totalKm >= 100 ? 0 : 1)
+            bigNumber(distance.value, unit: distance.unit, color: .white)
             if let fact = stats.distanceFunFact {
                 detail(fact, dark: true)
             }
@@ -289,7 +290,7 @@ struct YearRecapView: View {
     private func longestPage(_ longest: YearRecapStats.Longest) -> some View {
         RecapPage(background: .cream) {
             caption("Longest walk", dark: false)
-            Text(longest.date.formatted(.dateTime.month().day().weekday().locale(Locale(identifier: "zh-TW"))))
+            Text(longest.date.formatted(.dateTime.month().day().weekday()))
                 .font(.system(size: 28, weight: .semibold, design: .serif))
                 .foregroundStyle(Color.ink)
                 .padding(.top, 8)
@@ -508,6 +509,11 @@ private struct RecapPage<Content: View>: View {
 private struct YearRecapShareCard: View {
     let stats: YearRecapStats
 
+    private var totalDistanceText: String {
+        let d = formatDistanceSplit(Double(stats.totalM), fractionDigits: 1)
+        return "\(d.value) \(d.unit)"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(String(stats.year))
@@ -519,7 +525,7 @@ private struct YearRecapShareCard: View {
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 tile("Walks", String(localized: "\(stats.walkCount) walks"), fg: .walk, bg: .walkBg)
-                tile("Total distance", String(localized: "\(stats.totalKm.formatted(.number.precision(.fractionLength(1)))) km"), fg: .walk, bg: .walkBg)
+                tile("Total distance", totalDistanceText, fg: .walk, bg: .walkBg)
                 tile("Total time", stats.totalTimeText, fg: .walk, bg: .walkBg)
                 tile("Longest streak", String(localized: "\(stats.longestStreak) days"), fg: .poop, bg: .poopBg)
                 tile("Favorite time", stats.favoriteDayPart?.label ?? "—", fg: .poop, bg: .poopBg)
