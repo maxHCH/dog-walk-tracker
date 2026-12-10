@@ -2,6 +2,8 @@
 // route_json 以精簡格式儲存：[lng, lat, t]（t = 相對開始的秒數）
 // 經緯度先後採 GeoJSON 慣例（lng, lat），與地圖工具一致。
 
+import { formatMeters } from '~/utils/units'
+
 export type RoutePoint = [lng: number, lat: number, t: number]
 
 const EARTH_R = 6371000 // 公尺
@@ -33,11 +35,9 @@ export function routeDistance(route: RoutePoint[]): number {
   return sum
 }
 
-/** 公尺 → 易讀字串（<1km 顯示公尺，否則公里） */
+/** 公尺 → 易讀字串（公制：<1km 顯示公尺，否則公里；英制地區一律英里，見 units.ts） */
 export function formatDistance(m: number | null | undefined): string {
-  if (!m || m < 1) return '0 m'
-  if (m < 1000) return `${Math.round(m)} m`
-  return `${(m / 1000).toFixed(2)} km`
+  return formatMeters(m)
 }
 
 /**

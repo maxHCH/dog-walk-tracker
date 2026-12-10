@@ -43,11 +43,11 @@ async function save() {
         <div class="relative w-full rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
           <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-ink/15" />
           <h2 class="flex items-center gap-1.5 text-lg font-bold text-poop">
-            <Icon name="app:poop" /> 記錄便便
+            <Icon name="app:poop" /> {{ $t('components.PoopForm.title') }}
           </h2>
 
           <!-- 形狀 -->
-          <p class="mt-4 mb-2 text-sm font-medium text-muted">形狀</p>
+          <p class="mt-4 mb-2 text-sm font-medium text-muted">{{ $t('components.PoopForm.consistency') }}</p>
           <div class="grid grid-cols-4 gap-2">
             <button
               v-for="opt in CONSISTENCY_OPTIONS"
@@ -64,7 +64,7 @@ async function save() {
           </div>
 
           <!-- 顏色 -->
-          <p class="mt-4 mb-2 text-sm font-medium text-muted">顏色</p>
+          <p class="mt-4 mb-2 text-sm font-medium text-muted">{{ $t('components.PoopForm.color') }}</p>
           <div class="grid grid-cols-4 gap-2">
             <button
               v-for="opt in COLOR_OPTIONS"
@@ -83,23 +83,23 @@ async function save() {
 
           <!-- 帶血/黑色就醫警示（計劃書 §5.4） -->
           <p v-if="critical" class="mt-3 flex items-center gap-1.5 rounded-xl bg-alert-bg px-3 py-2 text-sm text-alert">
-            <Icon name="lucide:triangle-alert" class="shrink-0" /> 黑色或帶血便建議盡快就醫檢查。
+            <Icon name="lucide:triangle-alert" class="shrink-0" /> {{ $t('components.PoopForm.criticalWarning') }}
           </p>
 
           <!-- 備註 -->
           <input
             v-model="note"
             type="text"
-            placeholder="備註（可選）"
+            :placeholder="$t('components.PoopForm.notePlaceholder')"
             class="mt-4 w-full rounded-xl border border-ink/10 px-3 py-3 text-base focus:border-poop focus:outline-none"
           >
 
           <div class="mt-5 flex gap-3">
             <button type="button" class="btn flex-1 bg-ink/5 text-ink" @click="open = false">
-              取消
+              {{ $t('components.PoopForm.cancel') }}
             </button>
             <button type="button" class="btn flex-1 bg-poop text-white" :disabled="saving" @click="save">
-              {{ saving ? '儲存中…' : '儲存' }}
+              {{ saving ? $t('components.PoopForm.saving') : $t('components.PoopForm.save') }}
             </button>
           </div>
         </div>

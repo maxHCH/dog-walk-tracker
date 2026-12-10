@@ -3,6 +3,7 @@
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 const router = useRouter()
+const { t } = useI18n()
 
 type Mode = 'signin' | 'signup'
 const mode = ref<Mode>('signin')
@@ -17,7 +18,7 @@ watchEffect(() => {
   if (user.value) router.replace('/')
 })
 
-const title = computed(() => (mode.value === 'signin' ? '登入' : '註冊'))
+const title = computed(() => (mode.value === 'signin' ? t('pages.login.signIn') : t('pages.login.signUp')))
 
 function toggleMode() {
   mode.value = mode.value === 'signin' ? 'signup' : 'signin'
@@ -29,7 +30,7 @@ async function submit() {
   errorMsg.value = ''
   infoMsg.value = ''
   if (password.value.length < 6) {
-    errorMsg.value = '密碼至少需 6 個字元'
+    errorMsg.value = t('pages.login.passwordTooShort')
     return
   }
   loading.value = true
@@ -49,12 +50,12 @@ async function submit() {
       if (error) throw error
       // 若專案開啟 Email 驗證，session 會是 null，需到信箱點驗證信
       if (!data.session) {
-        infoMsg.value = '註冊成功！請至信箱點擊驗證信後再登入。'
+        infoMsg.value = t('pages.login.signUpCheckEmail')
         mode.value = 'signin'
       }
     }
   } catch (e: any) {
-    errorMsg.value = translateError(e?.message ?? '發生錯誤')
+    errorMsg.value = translateError(e?.message ?? t('pages.login.genericError'))
   } finally {
     loading.value = false
   }
@@ -62,10 +63,10 @@ async function submit() {
 
 // 把 Supabase 常見錯誤訊息轉成中文
 function translateError(msg: string): string {
-  if (/invalid login credentials/i.test(msg)) return 'Email 或密碼錯誤'
-  if (/already registered|already exists/i.test(msg)) return '此 Email 已註冊，請直接登入'
-  if (/email.*not confirmed/i.test(msg)) return '此帳號尚未完成 Email 驗證'
-  if (/rate limit/i.test(msg)) return '操作太頻繁，請稍後再試'
+  if (/invalid login credentials/i.test(msg)) return t('pages.login.invalidCredentials')
+  if (/already registered|already exists/i.test(msg)) return t('pages.login.alreadyRegistered')
+  if (/email.*not confirmed/i.test(msg)) return t('pages.login.emailNotConfirmed')
+  if (/rate limit/i.test(msg)) return t('pages.login.rateLimited')
   return msg
 }
 </script>
@@ -75,8 +76,8 @@ function translateError(msg: string): string {
     <div class="mb-9 text-center">
       <Icon name="lucide:dog" class="text-6xl text-walk" />
       <p class="eyebrow mt-4 text-clay">Dog Walk Tracker</p>
-      <h1 class="mt-2 font-serif text-3xl font-semibold text-ink">嗅 Sniffari</h1>
-      <p class="mt-2 text-sm text-muted">記錄散步與便便，AI 守護毛孩健康</p>
+      <h1 class="mt-2 font-serif text-3xl font-semibold text-ink">{{ $t('pages.login.title') }}</h1>
+      <p class="mt-2 text-sm text-muted">{{ $t('pages.login.tagline') }}</p>
     </div>
 
     <form class="w-full max-w-sm space-y-3" @submit.prevent="submit">
@@ -85,14 +86,14 @@ function translateError(msg: string): string {
         type="email"
         inputmode="email"
         autocomplete="email"
-        placeholder="Email"
+        :placeholder="$t('pages.login.emailPlaceholder')"
         class="w-full rounded-xl border border-ink/10 bg-surface px-4 py-3.5 text-base focus:border-walk focus:outline-none"
       >
       <input
         v-model="password"
         type="password"
         :autocomplete="mode === 'signin' ? 'current-password' : 'new-password'"
-        placeholder="密碼（至少 6 字元）"
+        :placeholder="$t('pages.login.passwordPlaceholder')"
         class="w-full rounded-xl border border-ink/10 bg-surface px-4 py-3.5 text-base focus:border-walk focus:outline-none"
       >
 
@@ -101,7 +102,7 @@ function translateError(msg: string): string {
         class="btn w-full bg-walk text-white"
         :disabled="loading || !email || !password"
       >
-        {{ loading ? '處理中…' : title }}
+        {{ loading ? $t('pages.login.processing') : title }}
       </button>
     </form>
 
@@ -115,7 +116,7 @@ function translateError(msg: string): string {
       class="mt-6 text-sm text-muted underline underline-offset-4"
       @click="toggleMode"
     >
-      {{ mode === 'signin' ? '還沒有帳號？前往註冊' : '已有帳號？前往登入' }}
+      {{ mode === 'signin' ? $t('pages.login.toSignUp') : $t('pages.login.toSignIn') }}
     </button>
   </main>
 </template>

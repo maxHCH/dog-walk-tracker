@@ -2,9 +2,10 @@ import type { DogGender } from '~/types/database'
 
 // 狗狗資料的顯示工具：年齡換算與性別標籤。
 
-export const GENDER_OPTIONS: { value: DogGender; label: string; icon: string }[] = [
-  { value: 'male', label: '公', icon: 'lucide:mars' },
-  { value: 'female', label: '母', icon: 'lucide:venus' },
+// label 為 getter：每次讀取時依目前語言翻譯
+export const GENDER_OPTIONS: { value: DogGender; readonly label: string; icon: string }[] = [
+  { value: 'male', get label() { return useNuxtApp().$i18n.t('labels.gender.male') }, icon: 'lucide:mars' },
+  { value: 'female', get label() { return useNuxtApp().$i18n.t('labels.gender.female') }, icon: 'lucide:venus' },
 ]
 
 export function genderLabel(g: DogGender | null | undefined): string | null {
@@ -29,6 +30,7 @@ export function ageFromBirthYear(birthYear: number | null | undefined): string |
   if (birthYear == null) return null
   const age = currentYear() - birthYear
   if (age < 0) return null // 出生年填到未來，視為無效
-  if (age === 0) return '未滿 1 歲'
-  return `${age} 歲`
+  const { $i18n } = useNuxtApp()
+  if (age === 0) return $i18n.t('labels.age.underOne')
+  return $i18n.t('labels.age.years', { n: age }, age)
 }

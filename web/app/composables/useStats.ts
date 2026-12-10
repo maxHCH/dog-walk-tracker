@@ -32,7 +32,8 @@ export interface Stats {
   color: DistItem<PoopColor>[]
 }
 
-const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六']
+// 週幾短標籤的 i18n 鍵（依 Date.getDay() 順序，週日起）
+const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 
 function localDateKey(d: Date): string {
   const y = d.getFullYear()
@@ -44,6 +45,7 @@ function localDateKey(d: Date): string {
 export function useStats() {
   const supabase = useSupabaseClient<Database>()
   const user = useSupabaseUser()
+  const { $i18n } = useNuxtApp()
 
   async function fetchStats(days = 7): Promise<Stats> {
     // 先建好近 days 天的空桶（含沒有資料的日子），確保圖表連續
@@ -53,7 +55,7 @@ export function useStats() {
       const d = new Date()
       d.setDate(d.getDate() - i)
       const key = localDateKey(d)
-      const bar: DayBar = { date: key, label: WEEKDAY[d.getDay()]!, walkCount: 0, durationSec: 0, poopCount: 0 }
+      const bar: DayBar = { date: key, label: $i18n.t(`time.weekdayShort.${WEEKDAY_KEYS[d.getDay()]!}`), walkCount: 0, durationSec: 0, poopCount: 0 }
       buckets.push(bar)
       index.set(key, bar)
     }

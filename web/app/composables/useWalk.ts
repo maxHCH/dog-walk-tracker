@@ -21,11 +21,11 @@ export interface EndWalkExtras {
 // 使用 useState 讓 active session 在頁面間共享、SSR 安全。
 // App 重開後從 Supabase 讀取 ended_at = null 的 session 繼續計時。
 
-const DEFAULT_DOG_NAME = '我家狗狗'
 
 export function useWalk() {
   const supabase = useSupabaseClient<Database>()
   const user = useSupabaseUser()
+  const { $i18n } = useNuxtApp()
 
   // 跨元件共享的進行中散步
   const active = useState<WalkSession | null>('walk:active', () => null)
@@ -48,8 +48,9 @@ export function useWalk() {
   }
 
   /** 開始散步：建立 ended_at = null 的 row */
-  async function startWalk(dogName = DEFAULT_DOG_NAME) {
-    if (!user.value) throw new Error('尚未登入')
+  // 未指定狗名時用目前語言的預設名稱（寫入 dog_name 的是自由文字，不是列舉值）
+  async function startWalk(dogName: string = $i18n.t('labels.defaultDogName')) {
+    if (!user.value) throw new Error($i18n.t('errors.notSignedIn'))
     if (isWalking.value) return active.value
     loading.value = true
     try {

@@ -33,20 +33,22 @@ export interface DogRow {
   birth_year: number | null
 }
 
+// 給模型看的資料一律用英文標籤：報告要輸出哪種語言由 system prompt 決定，
+// 資料本身用英文，英文報告才不會夾雜中文詞。
 const CONSISTENCY_LABEL: Record<string, string> = {
-  normal: '正常', soft: '軟便', loose: '稀水', hard: '偏硬',
+  normal: 'normal', soft: 'soft', loose: 'runny', hard: 'hard',
 }
 const COLOR_LABEL: Record<string, string> = {
-  brown: '棕色', yellow: '黃色', black: '黑色', red: '帶血',
+  brown: 'brown', yellow: 'yellow', black: 'black', red: 'bloody',
 }
 // 對應 app/utils/weather.ts 的 WeatherStatus
 const WEATHER_LABEL: Record<string, string> = {
-  clear: '晴', partly: '多雲', cloudy: '陰', fog: '霧',
-  drizzle: '毛毛雨', rain: '雨', snow: '雪', thunder: '雷雨',
+  clear: 'clear', partly: 'partly cloudy', cloudy: 'overcast', fog: 'fog',
+  drizzle: 'drizzle', rain: 'rain', snow: 'snow', thunder: 'thunderstorm',
 }
 // 對應 app/utils/energy.ts 的 EnergyLevel；low（不太動）視為需注意
 const ENERGY_LABEL: Record<string, string> = {
-  high: '活力充沛', normal: '正常', tired: '累了', low: '不太動',
+  high: 'full of energy', normal: 'normal', tired: 'tired', low: 'sluggish',
 }
 
 /** 取陣列中出現最多次的元素（同次數取先出現者） */
@@ -162,8 +164,8 @@ export function buildPayload(opts: {
 
   return {
     dog: {
-      name: dog?.name ?? '狗狗',
-      gender: dog?.gender === 'male' ? '公' : dog?.gender === 'female' ? '母' : '未知',
+      name: dog?.name ?? null,
+      gender: dog?.gender === 'male' ? 'male' : dog?.gender === 'female' ? 'female' : 'unknown',
       ageYears: dog?.birth_year ? new Date().getFullYear() - dog.birth_year : null,
     },
     period: { start: periodStart, end: periodEnd, days: 7 },

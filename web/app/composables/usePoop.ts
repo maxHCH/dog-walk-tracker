@@ -12,9 +12,10 @@ export interface PoopInput {
 export function usePoop() {
   const supabase = useSupabaseClient<Database>()
   const user = useSupabaseUser()
+  const { $i18n } = useNuxtApp()
 
   async function logPoop(input: PoopInput, sessionId: string | null): Promise<PoopLog> {
-    if (!user.value) throw new Error('尚未登入')
+    if (!user.value) throw new Error($i18n.t('errors.notSignedIn'))
     const { data, error } = await supabase
       .from('poop_logs')
       .insert({

@@ -34,5 +34,5 @@ function pct(count: number): number {
       <span class="w-9 shrink-0 text-right text-xs tabular-nums text-gray-400">{{ it.count }}</span>
     </div>
   </div>
-  <p v-else class="py-3 text-center text-xs text-gray-400">這 7 天還沒有便便記錄</p>
+  <p v-else class="py-3 text-center text-xs text-gray-400">{{ $t('components.DistChart.empty') }}</p>
 </template>

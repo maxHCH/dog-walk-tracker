@@ -10,7 +10,7 @@ export type EnergyLevel =
 
 interface EnergyMeta {
   value: EnergyLevel
-  label: string
+  readonly label: string
   icon: string
   /** 是否視為需要注意的狀態（low） */
   abnormal: boolean
@@ -19,11 +19,16 @@ interface EnergyMeta {
 // 依活力高→低排列，供結束畫面的選擇列使用
 export const ENERGY_LEVELS: EnergyLevel[] = ['high', 'normal', 'tired', 'low']
 
+// label 為 getter：每次讀取時依目前語言翻譯
+function energy(value: EnergyLevel, icon: string, abnormal: boolean): EnergyMeta {
+  return { value, icon, abnormal, get label() { return useNuxtApp().$i18n.t(`labels.energy.${value}`) } }
+}
+
 const ENERGY_META: Record<EnergyLevel, EnergyMeta> = {
-  high: { value: 'high', label: '活力充沛', icon: 'lucide:zap', abnormal: false },
-  normal: { value: 'normal', label: '正常', icon: 'lucide:dog', abnormal: false },
-  tired: { value: 'tired', label: '累了', icon: 'lucide:battery-low', abnormal: false },
-  low: { value: 'low', label: '不太動', icon: 'lucide:battery-warning', abnormal: true },
+  high: energy('high', 'lucide:zap', false),
+  normal: energy('normal', 'lucide:dog', false),
+  tired: energy('tired', 'lucide:battery-low', false),
+  low: energy('low', 'lucide:battery-warning', true),
 }
 
 export function energyMeta(level: EnergyLevel): EnergyMeta {

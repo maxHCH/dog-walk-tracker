@@ -23,7 +23,8 @@ export function splitDuration(totalSec: number): { value: string; unit: string }
   const s = Math.max(0, Math.floor(totalSec))
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
+  const { $i18n } = useNuxtApp()
   return h > 0
-    ? { value: `${h}:${String(m).padStart(2, '0')}`, unit: '小時' }
-    : { value: String(m), unit: '分' }
+    ? { value: `${h}:${String(m).padStart(2, '0')}`, unit: $i18n.t('time.unit.hours') }
+    : { value: String(m), unit: $i18n.t('time.unit.minutes') }
 }

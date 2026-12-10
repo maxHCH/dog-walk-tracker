@@ -13,6 +13,7 @@
   "dependencies": {
     "@iconify-json/lucide": "^1.2.114",
     "@nuxt/icon": "^2.2.3",
+    "@nuxtjs/i18n": "^10.8.0",
     "@nuxtjs/supabase": "^1.5.0",
     "@supabase/supabase-js": "^2.49.0",
     "nuxt": "^4.0.0",

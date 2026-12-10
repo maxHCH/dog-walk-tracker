@@ -39,7 +39,11 @@ async function countReportsSince(
  * 檢查這位使用者現在可不可以產新報告。
  * supabase 必須是「帶著使用者 JWT」的 client，RLS 會自動只算到他自己的資料。
  */
-export async function checkEntitlement(supabase: SupabaseClient): Promise<Gate> {
+export async function checkEntitlement(
+  supabase: SupabaseClient,
+  lang: 'en' | 'zh-Hant' = 'zh-Hant',
+): Promise<Gate> {
+  const tr = (en: string, zh: string) => (lang === 'en' ? en : zh)
   if (!PAYWALL_ENABLED) return { allowed: true }
 
   // 有沒有還沒到期的訂閱
@@ -57,7 +61,10 @@ export async function checkEntitlement(supabase: SupabaseClient): Promise<Gate> 
       return {
         allowed: false,
         status: 402, // Payment Required——前端看到這個就跳 paywall
-        message: '免費的健康報告已使用完畢，訂閱後可持續追蹤狗狗的健康趨勢。',
+        message: tr(
+          "You've used your free health report. Subscribe to keep tracking your dog's health trends.",
+          '免費的健康報告已使用完畢，訂閱後可持續追蹤狗狗的健康趨勢。',
+        ),
       }
     }
     return { allowed: true }
@@ -70,7 +77,10 @@ export async function checkEntitlement(supabase: SupabaseClient): Promise<Gate> 
     return {
       allowed: false,
       status: 429,
-      message: `本週已產生 ${usedThisWeek} 份報告，達到上限。下週再來看看新的趨勢吧！`,
+      message: tr(
+        `You've generated ${usedThisWeek} reports this week, which is the limit. Check back next week for new trends!`,
+        `本週已產生 ${usedThisWeek} 份報告，達到上限。下週再來看看新的趨勢吧！`,
+      ),
     }
   }
   return { allowed: true }

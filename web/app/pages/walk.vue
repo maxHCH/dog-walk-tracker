@@ -14,6 +14,7 @@ const geo = useGeo()
 const weather = useWeather()
 const wakeLock = useWakeLock()
 const router = useRouter()
+const { t } = useI18n()
 
 const sheetOpen = ref(false)
 const endSheetOpen = ref(false)
@@ -39,9 +40,9 @@ watch(active, async (s) => {
 // GPS 提示文字
 const geoHint = computed(() => {
   switch (geo.status.value) {
-    case 'denied': return '未授權定位，僅計時'
-    case 'unsupported': return '裝置不支援定位'
-    case 'error': return '定位訊號不佳'
+    case 'denied': return t('pages.walk.geoDenied')
+    case 'unsupported': return t('pages.walk.geoUnsupported')
+    case 'error': return t('pages.walk.geoWeak')
     default: return null
   }
 })
@@ -62,7 +63,7 @@ async function onPoopSubmit(input: PoopInput) {
     const log = await logPoop(input, active.value.id)
     poops.value.push(log)
   } catch (e: any) {
-    errorMsg.value = e?.message ?? '記錄失敗'
+    errorMsg.value = e?.message ?? t('pages.walk.logFailed')
   }
 }
 
@@ -76,7 +77,7 @@ async function onEndConfirm(payload: { note: string; weather: Weather | null; en
     endSheetOpen.value = false
     router.push('/')
   } catch (e: any) {
-    errorMsg.value = e?.message ?? '無法結束散步'
+    errorMsg.value = e?.message ?? t('pages.walk.endFailed')
   }
 }
 </script>
@@ -88,9 +89,9 @@ async function onEndConfirm(payload: { note: string; weather: Weather | null; en
       <div class="flex flex-1 flex-col items-center justify-center text-center">
         <Icon name="lucide:dog" class="text-7xl text-walk" />
         <!-- 開始散步已關閉（docs/adr/0002）：網頁版只保留「結束既有的進行中散步」 -->
-        <h1 class="mt-5 font-serif text-2xl font-semibold text-ink">散步請用 iPhone App</h1>
-        <p class="mt-1.5 text-sm text-muted">網頁版改為檢視工具，可查看歷史、趨勢與 AI 週報</p>
-        <NuxtLink to="/" class="btn mt-8 w-64 bg-walk text-white text-lg">回首頁</NuxtLink>
+        <h1 class="mt-5 font-serif text-2xl font-semibold text-ink">{{ $t('pages.walk.useIphoneTitle') }}</h1>
+        <p class="mt-1.5 text-sm text-muted">{{ $t('pages.walk.useIphoneBody') }}</p>
+        <NuxtLink to="/" class="btn mt-8 w-64 bg-walk text-white text-lg">{{ $t('pages.walk.backHome') }}</NuxtLink>
       </div>
     </template>
 
@@ -106,7 +107,7 @@ async function onEndConfirm(payload: { note: string; weather: Weather | null; en
         </div>
         <p v-if="geoHint" class="mt-1 text-xs text-muted">{{ geoHint }}</p>
         <p v-else-if="wakeLock.active.value" class="mt-1 flex items-center gap-1 text-xs text-muted">
-          <Icon name="lucide:sun" /> 螢幕保持亮著，持續記錄路線
+          <Icon name="lucide:sun" /> {{ $t('pages.walk.screenAwake') }}
         </p>
 
         <!-- 一鍵記錄便便（戶外大按鈕） -->
@@ -115,9 +116,9 @@ async function onEndConfirm(payload: { note: string; weather: Weather | null; en
           style="min-height: 64px"
           @click="sheetOpen = true"
         >
-          <Icon name="app:poop" class="text-2xl" /> 記錄便便
+          <Icon name="app:poop" class="text-2xl" /> {{ $t('pages.walk.logPoop') }}
         </button>
-        <p class="mt-3 text-sm text-muted">本次已記錄 {{ poops.length }} 次</p>
+        <p class="mt-3 text-sm text-muted">{{ $t('pages.walk.poopCount', { n: poops.length }, poops.length) }}</p>
 
         <!-- 本次便便縮影 -->
         <div v-if="poops.length" class="mt-4 flex flex-wrap justify-center gap-2">
@@ -130,7 +131,7 @@ async function onEndConfirm(payload: { note: string; weather: Weather | null; en
         :disabled="loading"
         @click="endSheetOpen = true"
       >
-        結束散步
+        {{ $t('pages.walk.endWalk') }}
       </button>
     </template>
 

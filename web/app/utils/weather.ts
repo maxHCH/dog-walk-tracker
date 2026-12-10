@@ -1,5 +1,6 @@
 // 散步天氣：型別、WMO 天氣碼對應，以及顯示用工具。
 // 資料來源 Open-Meteo（current weather），免 API key。
+import { formatTemperature } from '~/utils/units'
 
 export type WeatherStatus =
   | 'clear' // 晴
@@ -20,7 +21,7 @@ export interface Weather {
 }
 
 interface StatusMeta {
-  label: string
+  readonly label: string
   icon: string
 }
 
@@ -29,15 +30,20 @@ export const WEATHER_STATUSES: WeatherStatus[] = [
   'clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'thunder',
 ]
 
+// label 為 getter：每次讀取時依目前語言翻譯（labels.weather.*）
+function meta(status: WeatherStatus, icon: string): StatusMeta {
+  return { icon, get label() { return useNuxtApp().$i18n.t(`labels.weather.${status}`) } }
+}
+
 const STATUS_META: Record<WeatherStatus, StatusMeta> = {
-  clear: { label: '晴', icon: 'lucide:sun' },
-  partly: { label: '多雲', icon: 'lucide:cloud-sun' },
-  cloudy: { label: '陰', icon: 'lucide:cloud' },
-  fog: { label: '霧', icon: 'lucide:cloud-fog' },
-  drizzle: { label: '毛毛雨', icon: 'lucide:cloud-drizzle' },
-  rain: { label: '雨', icon: 'lucide:cloud-rain' },
-  snow: { label: '雪', icon: 'lucide:snowflake' },
-  thunder: { label: '雷雨', icon: 'lucide:cloud-lightning' },
+  clear: meta('clear', 'lucide:sun'),
+  partly: meta('partly', 'lucide:cloud-sun'),
+  cloudy: meta('cloudy', 'lucide:cloud'),
+  fog: meta('fog', 'lucide:cloud-fog'),
+  drizzle: meta('drizzle', 'lucide:cloud-drizzle'),
+  rain: meta('rain', 'lucide:cloud-rain'),
+  snow: meta('snow', 'lucide:snowflake'),
+  thunder: meta('thunder', 'lucide:cloud-lightning'),
 }
 
 // 手動選某狀態時，回填一個代表性 WMO 碼
@@ -66,9 +72,9 @@ export function statusFromCode(code: number): WeatherStatus {
   return 'cloudy'
 }
 
-/** 顯示用：例如「多雲 28°」 */
+/** 顯示用：例如「Partly cloudy 82°F」「多雲 28°C」（溫度單位依地區） */
 export function formatWeather(w: Weather | null): string {
   if (!w) return '—'
   const m = STATUS_META[w.status]
-  return w.tempC != null ? `${m.label} ${Math.round(w.tempC)}°` : m.label
+  return w.tempC != null ? `${m.label} ${formatTemperature(w.tempC)}` : m.label
 }

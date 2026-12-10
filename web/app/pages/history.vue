@@ -9,6 +9,7 @@ import { energyMeta } from '~/utils/energy'
 // 歷史記錄：頂部近 7 天趨勢/分布，下方依日期分組的散步＋便便列表。
 const { fetchHistory } = useHistory()
 const { fetchStats } = useStats()
+const { localeProperties } = useI18n()
 
 const { data: stats, refresh: refreshStats } = await useAsyncData('stats7', () => fetchStats(7))
 const { data: groups, refresh: refreshHistory, pending } = await useAsyncData('history', () => fetchHistory(30))
@@ -17,7 +18,7 @@ onActivated(() => { refreshStats(); refreshHistory() })
 
 
 function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(localeProperties.value.language, { hour: '2-digit', minute: '2-digit' })
 }
 
 const asWeather = (j: unknown): Weather => j as Weather
@@ -28,30 +29,30 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
 <template>
   <main class="px-6 pb-4 pt-[max(2.25rem,calc(env(safe-area-inset-top)+1rem))]">
     <p class="eyebrow text-clay">History</p>
-    <h1 class="mt-2 font-serif text-3xl font-semibold text-ink">歷史記錄</h1>
+    <h1 class="mt-2 font-serif text-3xl font-semibold text-ink">{{ $t('pages.history.title') }}</h1>
 
     <!-- 近 7 天統計 -->
     <section v-if="stats" class="card mt-5 p-5">
       <div class="flex items-baseline justify-between">
-        <p class="eyebrow text-muted">近 7 天趨勢</p>
-        <span class="text-xs text-muted">總時長 {{ formatDuration(stats.totalDurationSec) }}</span>
+        <p class="eyebrow text-muted">{{ $t('pages.history.last7Days') }}</p>
+        <span class="text-xs text-muted">{{ $t('pages.history.totalDuration', { duration: formatDuration(stats.totalDurationSec) }) }}</span>
       </div>
       <WeekTrendChart class="mt-3" :days="stats.days" />
 
       <div class="mt-4 grid grid-cols-3 gap-2 text-center">
         <div class="rounded-xl bg-walk-bg py-2">
           <div class="text-lg font-bold tabular-nums text-walk">{{ stats.totalWalks }}</div>
-          <div class="text-[11px] text-walk/70">散步次數</div>
+          <div class="text-[11px] text-walk/70">{{ $t('pages.history.walks') }}</div>
         </div>
         <div class="rounded-xl bg-poop-bg py-2">
           <div class="text-lg font-bold tabular-nums text-poop">{{ stats.totalPoops }}</div>
-          <div class="text-[11px] text-poop/70">便便次數</div>
+          <div class="text-[11px] text-poop/70">{{ $t('pages.history.poops') }}</div>
         </div>
         <div class="rounded-xl py-2" :class="stats.abnormalPoops ? 'bg-alert-bg' : 'bg-ink/5'">
           <div class="text-lg font-bold tabular-nums" :class="stats.abnormalPoops ? 'text-alert' : 'text-muted'">
             {{ stats.abnormalPoops }}
           </div>
-          <div class="text-[11px]" :class="stats.abnormalPoops ? 'text-alert/70' : 'text-muted'">異常便便</div>
+          <div class="text-[11px]" :class="stats.abnormalPoops ? 'text-alert/70' : 'text-muted'">{{ $t('pages.history.abnormalPoops') }}</div>
         </div>
       </div>
     </section>
@@ -59,11 +60,11 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
     <!-- 便便分布 -->
     <section v-if="stats && stats.totalPoops" class="mt-3 grid gap-3 sm:grid-cols-2">
       <div class="card p-4">
-        <h2 class="mb-3 text-sm font-semibold text-muted">形狀分布</h2>
+        <h2 class="mb-3 text-sm font-semibold text-muted">{{ $t('pages.history.consistencyDist') }}</h2>
         <DistChart :items="stats.consistency" />
       </div>
       <div class="card p-4">
-        <h2 class="mb-3 text-sm font-semibold text-muted">顏色分布</h2>
+        <h2 class="mb-3 text-sm font-semibold text-muted">{{ $t('pages.history.colorDist') }}</h2>
         <DistChart :items="stats.color" />
       </div>
     </section>
@@ -107,10 +108,10 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
                 <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
                   <span class="inline-flex items-center gap-1"><Icon name="lucide:timer" /> {{ formatDuration(w.duration_sec ?? 0) }}</span>
                   <span v-if="w.distance_m" class="inline-flex items-center gap-1"><Icon name="lucide:map-pin" /> {{ formatDistance(w.distance_m) }}</span>
-                  <span v-if="w.poops.length" class="inline-flex items-center gap-1"><Icon name="app:poop" /> {{ w.poops.length }} 次</span>
+                  <span v-if="w.poops.length" class="inline-flex items-center gap-1"><Icon name="app:poop" /> {{ $t('pages.history.poopCount', { n: w.poops.length }, w.poops.length) }}</span>
                   <span v-if="w.weather_json" class="inline-flex items-center gap-1">
                     <Icon :name="statusMeta(asWeather(w.weather_json).status).icon" />
-                    <template v-if="asWeather(w.weather_json).tempC != null">{{ Math.round(asWeather(w.weather_json).tempC!) }}°</template>
+                    <template v-if="asWeather(w.weather_json).tempC != null">{{ formatTemperature(asWeather(w.weather_json).tempC!) }}</template>
                   </span>
                   <span
                     v-if="w.energy"
@@ -146,7 +147,7 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
     <!-- 空狀態 -->
     <div v-if="!pending && !hasAny" class="mt-16 text-center text-muted">
       <Icon name="lucide:calendar-days" class="text-5xl opacity-60" />
-      <p class="mt-3 text-sm">還沒有歷史記錄<br>完成第一次散步後就會出現在這裡</p>
+      <p class="mt-3 whitespace-pre-line text-sm">{{ $t('pages.history.empty') }}</p>
     </div>
   </main>
 </template>

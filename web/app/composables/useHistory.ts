@@ -29,13 +29,16 @@ function localDateKey(iso: string): string {
 
 const todayKey = () => localDateKey(new Date().toISOString())
 
-function dayLabel(key: string): string {
-  if (key === todayKey()) return '今天'
+type I18n = ReturnType<typeof useNuxtApp>['$i18n']
+
+// i18n 由 composable 在 setup 時取得後傳入：fetchHistory 內 await 之後（SSR）拿不到 Nuxt context
+function dayLabel(key: string, $i18n: I18n): string {
+  if (key === todayKey()) return $i18n.t('time.today')
   const y = new Date()
   y.setDate(y.getDate() - 1)
-  if (key === localDateKey(y.toISOString())) return '昨天'
+  if (key === localDateKey(y.toISOString())) return $i18n.t('time.yesterday')
   const [yy, mm, dd] = key.split('-').map(Number)
-  return new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', weekday: 'short' })
+  return new Intl.DateTimeFormat($i18n.localeProperties.value.language || 'en-US', { month: 'long', day: 'numeric', weekday: 'short' })
     .format(new Date(yy!, mm! - 1, dd!))
 }
 
@@ -46,6 +49,7 @@ export function isAbnormalPoop(p: PoopLog): boolean {
 export function useHistory() {
   const supabase = useSupabaseClient<Database>()
   const user = useSupabaseUser()
+  const { $i18n } = useNuxtApp()
 
   /** 抓近 days 天並分組（只含已結束的散步，進行中的不列入歷史） */
   async function fetchHistory(days = 30): Promise<DayGroup[]> {
@@ -87,7 +91,7 @@ export function useHistory() {
     const ensure = (key: string): DayGroup => {
       let g = groups.get(key)
       if (!g) {
-        g = { date: key, label: dayLabel(key), walks: [], strayPoops: [], walkCount: 0, poopCount: 0, abnormalCount: 0 }
+        g = { date: key, label: dayLabel(key, $i18n), walks: [], strayPoops: [], walkCount: 0, poopCount: 0, abnormalCount: 0 }
         groups.set(key, g)
       }
       return g

@@ -25,46 +25,61 @@ import {
 // （$2/$10 vs $3/$15 每百萬 token）。想要更深入的分析就設成 claude-opus-5。
 const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5'
 
-const SYSTEM_PROMPT = [
-  '你是一位謹慎、溫和的寵物健康助理，協助狗主人理解最近 7 天的散步與排便狀況。',
-  '你不是獸醫，不做診斷，只提供觀察與一般照護建議。原則：',
-  '- 一律用繁體中文，語氣親切、白話、具體，避免醫學術語堆疊。',
-  '- 只依據提供的資料說話，絕不編造沒有的數據或症狀。',
-  '- 便便形狀異常（軟便/稀水/偏硬）或顏色異常（黃/黑/帶血）要溫和指出。',
-  '- 黑色或帶血便屬警訊：請建議盡快就醫，並把 vet_recommended 設為 true。',
-  '- 散步活動量明顯偏少時溫和提醒增加，但不要過度恐嚇。',
-  '- 資料含每趟「活力狀態」（活力充沛/正常/累了/不太動）。請併入活動量觀察：',
-  '  · 「不太動」（low）代表提不起勁，若連續多趟或多天出現，溫和點出可能的精神/健康變化，建議留意食慾與就醫評估；',
-  '  · 偶爾「累了」屬散步後正常，不需緊張；「活力充沛」給正向肯定；',
-  '  · 沒有活力資料時不要編造，就以散步時長/次數評估活動量即可。',
-  '- 資料含散步當下天氣（溫度、天氣型態）。請結合天氣解讀：',
-  '  · 高溫（≥28°C）散步要提醒中暑風險、避開正午、縮短時長、備水、留意柏油燙腳掌；',
-  '  · 低溫（≤10°C）或雨雪天提醒保暖防滑、回家擦乾；',
-  '  · 若便便異常與某些天氣同時出現，可溫和點出可能關聯（但不過度推論因果）。',
-  '- 沒有天氣資料時，weather_assessment 就說明尚未收集到足夠天氣資料即可，不要編造。',
-  '- 若整體看起來健康，就給正向肯定，不要硬找問題。',
-  '務必只透過 health_report 工具回覆。',
-].join('\n')
+type Lang = 'en' | 'zh-Hant'
+type Units = 'metric' | 'imperial'
+
+// prompt 用英文寫（模型對英文指令最穩），輸出語言與單位由參數決定。
+// 溫度門檻在資料裡是攝氏，英制使用者看到的建議要換成華氏。
+function systemPrompt(lang: Lang, units: Units): string {
+  const language = lang === 'en'
+    ? 'English (friendly, plain, American English)'
+    : 'Traditional Chinese as used in Taiwan (繁體中文，親切白話)'
+  const unitRule = units === 'imperial'
+    ? 'Data is in metric (Celsius, meters). When you mention temperature or distance, convert to °F and miles.'
+    : 'Use °C and kilometers/meters when mentioning temperature or distance.'
+  return [
+    "You are a careful, gentle pet-health assistant helping a dog owner understand the last 7 days of walks and poops.",
+    'You are not a veterinarian and never diagnose; you only share observations and general care tips. Rules:',
+    `- Write every field in ${language}. Be warm, concrete, and avoid piling up medical jargon.`,
+    `- ${unitRule}`,
+    "- If the dog's name is provided, use it; otherwise just say \"your dog\".",
+    '- Only rely on the provided data. Never invent numbers or symptoms that are not there.',
+    '- Gently point out abnormal poop consistency (soft / runny / hard) or color (yellow / black / bloody).',
+    '- Black or bloody poop is a warning sign: recommend seeing a vet soon and set vet_recommended to true.',
+    '- If walking activity is clearly low, gently encourage more, without scaring the owner.',
+    '- Walks include an energy level (full of energy / normal / tired / sluggish). Factor it into the activity assessment:',
+    '  · "sluggish" means low drive; if it shows up across several walks or days, gently flag a possible change in mood or health and suggest watching appetite and considering a vet visit;',
+    '  · an occasional "tired" after a walk is normal; praise "full of energy";',
+    '  · if there is no energy data, do not make it up; judge activity by walk count and duration.',
+    '- Walks include the weather at the time (temperature, condition). Interpret it:',
+    '  · hot (≥28°C / 82°F): mention heatstroke risk, avoiding midday, shorter walks, bringing water, and hot pavement on paws;',
+    '  · cold (≤10°C / 50°F) or rain/snow: mention keeping warm, slipping, and drying off at home;',
+    '  · if abnormal poops coincide with certain weather, you may gently note a possible link (without over-claiming causation).',
+    '- With no weather data, weather_assessment should just say not enough weather data has been collected yet.',
+    '- If everything looks healthy, be positive; do not force problems.',
+    'Always reply only through the health_report tool.',
+  ].join('\n')
+}
 
 // 用 forced tool use 拿結構化輸出：規定模型只能透過這個工具回答，
 // 回來的 input 就保證是符合 schema 的物件，不用自己 parse 自由文字。
 const REPORT_TOOL: Anthropic.Tool = {
   name: 'health_report',
-  description: '產生狗狗近 7 天的健康觀察報告',
+  description: "Produce a health observation report for the dog's last 7 days",
   input_schema: {
     type: 'object',
     properties: {
-      summary: { type: 'string', description: '整體健康摘要，2–3 句白話繁中' },
-      poop_assessment: { type: 'string', description: '便便趨勢與形狀/顏色觀察' },
-      activity_assessment: { type: 'string', description: '散步活動量與活力狀態觀察（結合活力充沛/累了/不太動）' },
-      weather_assessment: { type: 'string', description: '結合散步天氣（溫度/型態）的觀察與提醒；無天氣資料時說明尚未收集到' },
+      summary: { type: 'string', description: 'Overall health summary in 2–3 plain sentences' },
+      poop_assessment: { type: 'string', description: 'Poop trends and consistency/color observations' },
+      activity_assessment: { type: 'string', description: 'Walking activity and energy-level observations' },
+      weather_assessment: { type: 'string', description: 'Observations and tips based on walk weather (temperature/condition); if no weather data, say it has not been collected yet' },
       suggestions: {
         type: 'array',
         items: { type: 'string' },
-        description: '1–4 條具體可執行的照護建議',
+        description: '1–4 concrete, actionable care tips',
       },
-      anomaly: { type: 'boolean', description: '是否有需要注意的異常狀況' },
-      vet_recommended: { type: 'boolean', description: '是否建議就醫（黑便/血便等警訊為 true）' },
+      anomaly: { type: 'boolean', description: 'Whether there is anything abnormal worth attention' },
+      vet_recommended: { type: 'boolean', description: 'Whether a vet visit is recommended (true for warning signs like black or bloody poop)' },
     },
     required: [
       'summary', 'poop_assessment', 'activity_assessment',
@@ -76,14 +91,20 @@ const REPORT_TOOL: Anthropic.Tool = {
 Deno.serve(async (req: Request) => {
   // 瀏覽器的 preflight。原生 App 不會走到這裡。
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  if (req.method !== 'POST') return fail('僅支援 POST', 405)
+  if (req.method !== 'POST') return fail('POST only', 405)
+
+  // 語言與單位由 client 傳入。舊版網頁不傳 body，維持原本的繁中、公制。
+  const body = await req.json().catch(() => ({})) as { lang?: string; units?: string }
+  const lang: Lang = body.lang === 'en' ? 'en' : 'zh-Hant'
+  const units: Units = body.units === 'imperial' ? 'imperial' : 'metric'
+  const tr = (en: string, zh: string) => (lang === 'en' ? en : zh)
 
   // ---- 1. 驗身分 ----
   // 把呼叫端的 Authorization 原封轉給 supabase client：
   // 之後所有查詢都會以「這位使用者」的身分執行，RLS 自動生效，
   // 不需要也不應該在這裡用 service role key。
   const authHeader = req.headers.get('Authorization')
-  if (!authHeader) return fail('尚未登入', 401)
+  if (!authHeader) return fail(tr('Not signed in', '尚未登入'), 401)
 
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
@@ -92,14 +113,14 @@ Deno.serve(async (req: Request) => {
   )
 
   const { data: { user }, error: userErr } = await supabase.auth.getUser()
-  if (userErr || !user) return fail('尚未登入', 401)
+  if (userErr || !user) return fail(tr('Not signed in', '尚未登入'), 401)
 
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
-  if (!apiKey) return fail('伺服器未設定 ANTHROPIC_API_KEY', 500)
+  if (!apiKey) return fail(tr('Server is missing ANTHROPIC_API_KEY', '伺服器未設定 ANTHROPIC_API_KEY'), 500)
 
   try {
     // ---- 2. 訂閱／配額把關（階段 6 才會真的擋）----
-    const gate = await checkEntitlement(supabase)
+    const gate = await checkEntitlement(supabase, lang)
     if (!gate.allowed) return fail(gate.message, gate.status)
 
     // ---- 3. 撈近 7 天資料 ----
@@ -144,20 +165,21 @@ Deno.serve(async (req: Request) => {
         // 給足空間：forced tool use 若在中途被 max_tokens 截斷，
         // 回來的 JSON 會壞掉整份報告就失敗了。實際只按用量計費。
         max_tokens: 4000,
-        system: SYSTEM_PROMPT,
+        system: systemPrompt(lang, units),
         tools: [REPORT_TOOL],
         tool_choice: { type: 'tool', name: 'health_report' },
         messages: [{
           role: 'user',
-          content: `以下是近 7 天資料（JSON）：\n${JSON.stringify(payload)}`,
+          content: `Here is the last 7 days of data (JSON):\n${JSON.stringify(payload)}`,
         }],
       })
       const block = msg.content.find((b) => b.type === 'tool_use')
-      if (!block || block.type !== 'tool_use') throw new Error('模型未回傳結構化結果')
-      report = block.input as Record<string, unknown>
+      if (!block || block.type !== 'tool_use') throw new Error('Model returned no structured result')
+      // 記下語言：client 可以判斷快取的報告是不是目前介面的語言
+      report = { ...(block.input as Record<string, unknown>), lang }
     } catch (e) {
-      const detail = e instanceof Error ? e.message : '未知錯誤'
-      return fail(`AI 產生失敗：${detail}`, 502)
+      const detail = e instanceof Error ? e.message : 'unknown error'
+      return fail(tr(`AI report failed: ${detail}`, `AI 產生失敗：${detail}`), 502)
     }
 
     // ---- 5. 寫入快取（保留歷史；前端讀最新一筆）----
@@ -174,7 +196,7 @@ Deno.serve(async (req: Request) => {
 
     return json({ status: 'ok', generatedAt: new Date().toISOString(), report })
   } catch (e) {
-    const detail = e instanceof Error ? e.message : '未知錯誤'
+    const detail = e instanceof Error ? e.message : 'unknown error'
     return fail(detail, 500)
   }
 })

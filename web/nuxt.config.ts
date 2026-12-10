@@ -5,7 +5,25 @@ export default defineNuxtConfig({
 
   devServer: { port: 3200 },
 
-  modules: ['@nuxtjs/supabase', '@nuxtjs/tailwindcss', '@vite-pwa/nuxt', '@nuxt/icon'],
+  modules: ['@nuxtjs/supabase', '@nuxtjs/tailwindcss', '@vite-pwa/nuxt', '@nuxt/icon', '@nuxtjs/i18n'],
+
+  // 多語系：英文為主、繁中為翻譯。網址不加語言前綴；
+  // 第一次造訪依瀏覽器語言決定，之後記在 cookie（使用者手動切換也記在這）。
+  // 翻譯檔在 i18n/locales/。
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: 'en',
+    locales: [
+      { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
+      { code: 'zh-Hant', language: 'zh-TW', name: '繁體中文', file: 'zh-Hant.json' },
+    ],
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: 'sniffari_lang',
+      fallbackLocale: 'en',
+      redirectOn: 'root',
+    },
+  },
 
   css: ['~/assets/css/main.css'],
 
@@ -23,8 +41,8 @@ export default defineNuxtConfig({
     manifest: {
       name: '嗅 Sniffari',
       short_name: '嗅',
-      description: '散步計時、便便健康記錄與趨勢分析',
-      lang: 'zh-TW',
+      description: 'Dog walk timer, poop health log, and trend insights',
+      lang: 'en',
       theme_color: '#0F6E56',
       // 與 app 實際底色一致（奶油色），PWA 啟動畫面不會先閃別的顏色
       background_color: '#F4EEE1',
@@ -74,7 +92,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: '嗅 Sniffari',
+      title: 'Sniffari',
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       // 關鍵內聯樣式：在打包 CSS 載入前就替 html 鋪上奶油底色，
       // 避免冷啟動／深色模式下先閃一下黑畫面。
@@ -84,7 +102,7 @@ export default defineNuxtConfig({
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
-        { name: 'apple-mobile-web-app-title', content: '嗅' },
+        { name: 'apple-mobile-web-app-title', content: 'Sniffari' },
       ],
       link: [
         { rel: 'icon', type: 'image/png', href: '/favicon.png' },

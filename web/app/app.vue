@@ -13,6 +13,13 @@ watch(user, (u) => {
 }, { immediate: true })
 
 const showNav = computed(() => !!user.value && route.path !== '/login')
+
+// 分頁標題與 <html lang> 跟著目前語言
+const { t, locale } = useI18n()
+useHead({
+  title: () => t('app.title'),
+  htmlAttrs: { lang: () => locale.value },
+})
 </script>
 
 <template>

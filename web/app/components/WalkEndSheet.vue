@@ -26,6 +26,13 @@ const note = ref('')
 // 天氣：開啟時以偵測結果為預設，使用者可覆寫
 const status = ref<WeatherStatus | null>(null)
 const tempC = ref<number | null>(null)
+// 輸入框用地區單位（美國是 °F），資料一律存攝氏。沒動過輸入框就保留偵測到的原始小數。
+const tempInput = computed<number | string | null>({
+  get: () => celsiusToPreferred(tempC.value),
+  set: (v) => {
+    tempC.value = v === null || v === '' || Number.isNaN(Number(v)) ? null : preferredToCelsius(Number(v))
+  },
+})
 // 活力狀態：純手動選（無自動偵測），預設未選
 const energy = ref<EnergyLevel | null>(null)
 
@@ -70,29 +77,29 @@ function onConfirm() {
         <div class="relative w-full rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
           <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-ink/15" />
           <h2 class="flex items-center gap-1.5 text-lg font-bold text-walk">
-            <Icon name="lucide:footprints" /> 結束這次散步
+            <Icon name="lucide:footprints" /> {{ $t('components.WalkEndSheet.title') }}
           </h2>
 
           <div class="mt-4 grid grid-cols-3 gap-2 text-center">
             <div class="rounded-2xl bg-walk-bg py-3">
-              <div class="text-xs text-walk/70">時長</div>
+              <div class="text-xs text-walk/70">{{ $t('components.WalkEndSheet.duration') }}</div>
               <div class="mt-0.5 font-bold tabular-nums text-walk">{{ formatDuration(props.durationSec) }}</div>
             </div>
             <div class="rounded-2xl bg-walk-bg py-3">
-              <div class="text-xs text-walk/70">距離</div>
+              <div class="text-xs text-walk/70">{{ $t('components.WalkEndSheet.distance') }}</div>
               <div class="mt-0.5 font-bold tabular-nums text-walk">{{ formatDistance(props.distanceM) }}</div>
             </div>
             <div class="rounded-2xl bg-poop-bg py-3">
-              <div class="text-xs text-poop/70">便便</div>
-              <div class="mt-0.5 font-bold tabular-nums text-poop">{{ props.poopCount }} 次</div>
+              <div class="text-xs text-poop/70">{{ $t('components.WalkEndSheet.poops') }}</div>
+              <div class="mt-0.5 font-bold tabular-nums text-poop">{{ $t('components.WalkEndSheet.poopCount', { n: props.poopCount }, props.poopCount) }}</div>
             </div>
           </div>
 
           <!-- 天氣：自動偵測，可手動改 -->
           <div class="mt-4">
             <div class="mb-2 flex items-center gap-1.5 text-xs text-walk/70">
-              <Icon name="lucide:cloud-sun" /> 散步天氣
-              <span v-if="props.weatherLoading && status === null" class="text-muted">偵測中…</span>
+              <Icon name="lucide:cloud-sun" /> {{ $t('components.WalkEndSheet.weather') }}
+              <span v-if="props.weatherLoading && status === null" class="text-muted">{{ $t('components.WalkEndSheet.detecting') }}</span>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button
@@ -109,20 +116,20 @@ function onConfirm() {
             <div class="mt-2.5 flex items-center gap-2">
               <Icon name="lucide:thermometer" class="text-walk/70" />
               <input
-                v-model.number="tempC"
+                v-model.number="tempInput"
                 type="number"
                 inputmode="decimal"
-                placeholder="溫度"
+                :placeholder="$t('components.WalkEndSheet.tempPlaceholder')"
                 class="w-24 rounded-xl border border-ink/10 px-3 py-2 text-base focus:border-walk focus:outline-none"
               >
-              <span class="text-sm text-muted">°C</span>
+              <span class="text-sm text-muted">{{ temperatureUnitSymbol() }}</span>
             </div>
           </div>
 
           <!-- 活力狀態：純手動選（可不選） -->
           <div class="mt-4">
             <div class="mb-2 flex items-center gap-1.5 text-xs text-walk/70">
-              <Icon name="lucide:activity" /> 這趟活力
+              <Icon name="lucide:activity" /> {{ $t('components.WalkEndSheet.energy') }}
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button
@@ -143,13 +150,13 @@ function onConfirm() {
           <input
             v-model="note"
             type="text"
-            placeholder="這次散步的備註（可選）"
+            :placeholder="$t('components.WalkEndSheet.notePlaceholder')"
             class="mt-4 w-full rounded-xl border border-ink/10 px-3 py-3 text-base focus:border-walk focus:outline-none"
           >
 
           <div class="mt-5 flex gap-3">
             <button type="button" class="btn flex-1 bg-ink/5 text-ink" @click="open = false">
-              繼續散步
+              {{ $t('components.WalkEndSheet.keepWalking') }}
             </button>
             <button
               type="button"
@@ -157,7 +164,7 @@ function onConfirm() {
               :disabled="props.saving"
               @click="onConfirm"
             >
-              {{ props.saving ? '結束中…' : '結束散步' }}
+              {{ props.saving ? $t('components.WalkEndSheet.ending') : $t('components.WalkEndSheet.endWalk') }}
             </button>
           </div>
         </div>

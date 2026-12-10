@@ -20,25 +20,25 @@ const visible = computed(() => showInstall.value || showUpdate.value)
         <Icon name="lucide:dog" class="text-2xl text-walk" />
         <div class="min-w-0 flex-1">
           <template v-if="showUpdate">
-            <p class="text-sm font-semibold">有新版本</p>
-            <p class="text-xs text-gray-400">重新整理以更新</p>
+            <p class="text-sm font-semibold">{{ $t('components.PwaPrompt.updateTitle') }}</p>
+            <p class="text-xs text-gray-400">{{ $t('components.PwaPrompt.updateBody') }}</p>
           </template>
           <template v-else>
-            <p class="text-sm font-semibold">安裝散步記錄</p>
-            <p class="text-xs text-gray-400">加到主畫面，像 App 一樣開啟</p>
+            <p class="text-sm font-semibold">{{ $t('components.PwaPrompt.installTitle') }}</p>
+            <p class="text-xs text-gray-400">{{ $t('components.PwaPrompt.installBody') }}</p>
           </template>
         </div>
         <template v-if="showUpdate">
           <button class="rounded-xl bg-walk px-3 py-2 text-xs font-semibold text-white" @click="$pwa?.updateServiceWorker()">
-            更新
+            {{ $t('components.PwaPrompt.update') }}
           </button>
         </template>
         <template v-else>
           <button class="rounded-xl px-2 py-2 text-xs text-gray-400" @click="$pwa?.cancelInstall()">
-            略過
+            {{ $t('components.PwaPrompt.dismiss') }}
           </button>
           <button class="rounded-xl bg-walk px-3 py-2 text-xs font-semibold text-white" @click="$pwa?.install()">
-            安裝
+            {{ $t('components.PwaPrompt.install') }}
           </button>
         </template>
       </div>

@@ -20,7 +20,7 @@ const sizeClass = computed(() => (elapsed.value.length > 5 ? 'text-6xl' : 'text-
 
 <template>
   <div class="text-center">
-    <div class="text-sm font-medium text-walk">散步中</div>
+    <div class="text-sm font-medium text-walk">{{ $t('components.WalkTimer.walking') }}</div>
     <div class="mt-2 font-bold tabular-nums text-walk leading-none" :class="sizeClass">
       {{ elapsed }}
     </div>

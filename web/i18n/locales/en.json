@@ -1,0 +1,239 @@
+{
+  "app": {
+    "title": "Sniffari"
+  },
+  "pages": {
+    "index": {
+      "greeting": {
+        "night": "Up late",
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "greetingWithName": {
+        "night": "Up late, {name}",
+        "morning": "Good morning, {name}",
+        "afternoon": "Good afternoon, {name}",
+        "evening": "Good evening, {name}"
+      },
+      "saveFailed": "Couldn't save. Please make sure the database table exists.",
+      "edit": "Edit",
+      "setUp": "Set up",
+      "setupPrompt": "Add your dog's profile and we'll greet them here ›",
+      "walkInProgress": "Walk in progress…",
+      "backToTimer": "Back to timer",
+      "end": "End",
+      "confirmEndWalk": "End this walk? (Ending from here won't save a route.)",
+      "cancel": "Cancel",
+      "ending": "Ending…",
+      "staleWalkTitle": "Still walking ({n} hour so far) | Still walking ({n} hours so far)",
+      "staleWalkBody": "Forgot to end it? Pick the closest walk length and we'll fill in the end time:",
+      "minutesShort": "{n} min",
+      "hoursShort": "{n} hr",
+      "endNow": "End now",
+      "todayOverview": "Today",
+      "walksToday": "Walks today",
+      "totalDuration": "Total time",
+      "poopsToday": "Poops today",
+      "abnormalPoops": "Abnormal poops",
+      "timesUnit": "time | times",
+      "todayPoops": "Today's poops",
+      "deletePoopAria": "Delete poop record",
+      "confirmDeletePoop": "Delete this poop record?",
+      "deleting": "Deleting…",
+      "delete": "Delete",
+      "nothingToday": "Nothing logged yet today",
+      "useIphoneApp": "Log walks in the iPhone app. Here you can browse history and AI weekly reports."
+    },
+    "analysis": {
+      "generateFailed": "Couldn't generate the report. Please try again later.",
+      "title": "AI Health Insights",
+      "updatedAt": "Updated {time}",
+      "analyzing": "Analyzing",
+      "regenerate": "Regenerate",
+      "insufficient": "Not enough data for a reliable analysis yet.\nLog a few more days of walks and poops, then come back!",
+      "emptyTitle": "Get this week's health insights",
+      "emptyBody": "Let Claude review the past 7 days of walks and poop trends,\nand give you a plain-language health summary with tips.",
+      "claudeAnalyzing": "Claude is analyzing…",
+      "generate": "Generate this week's report",
+      "vetWarning": "We spotted some warning signs. Consider taking your dog to the vet soon.",
+      "summary": "Health summary",
+      "poopTrend": "Poop trends",
+      "activity": "Walk activity",
+      "weather": "Weather & health",
+      "suggestions": "Care tips",
+      "disclaimer": "These are AI observations, not a veterinary diagnosis. If you're concerned, please consult a vet."
+    },
+    "history": {
+      "title": "History",
+      "last7Days": "Last 7 days",
+      "totalDuration": "Total {duration}",
+      "walks": "Walks",
+      "poops": "Poops",
+      "abnormalPoops": "Abnormal",
+      "consistencyDist": "Consistency",
+      "colorDist": "Color",
+      "poopCount": "{n} poop | {n} poops",
+      "empty": "No history yet.\nYour first walk will show up here."
+    },
+    "confirm": {
+      "linkExpired": "This sign-in link has expired or was already used. Please request a new one.",
+      "timeout": "Sign-in timed out. Please try again.",
+      "signInAgain": "Sign in again",
+      "signingIn": "Signing in…"
+    },
+    "login": {
+      "title": "Sniffari",
+      "tagline": "Track walks and poops, with AI looking out for your pup's health",
+      "signIn": "Sign in",
+      "signUp": "Sign up",
+      "passwordTooShort": "Password must be at least 6 characters",
+      "signUpCheckEmail": "You're signed up! Check your inbox for a verification email, then sign in.",
+      "genericError": "Something went wrong",
+      "invalidCredentials": "Incorrect email or password",
+      "alreadyRegistered": "This email is already registered. Please sign in.",
+      "emailNotConfirmed": "This account's email hasn't been verified yet",
+      "rateLimited": "Too many attempts. Please try again later.",
+      "emailPlaceholder": "Email",
+      "passwordPlaceholder": "Password (at least 6 characters)",
+      "processing": "Working…",
+      "toSignUp": "Don't have an account? Sign up",
+      "toSignIn": "Already have an account? Sign in"
+    },
+    "walk": {
+      "geoDenied": "Location access denied. Timing only.",
+      "geoUnsupported": "Location isn't supported on this device",
+      "geoWeak": "Weak GPS signal",
+      "logFailed": "Couldn't save",
+      "endFailed": "Couldn't end the walk",
+      "useIphoneTitle": "Use the iPhone app to walk",
+      "useIphoneBody": "The web app is now for viewing history, trends, and AI weekly reports",
+      "backHome": "Back to Home",
+      "screenAwake": "Screen stays on to keep tracking your route",
+      "logPoop": "Log Poop",
+      "poopCount": "No poops logged yet | {n} poop logged this walk | {n} poops logged this walk",
+      "endWalk": "End Walk"
+    }
+  },
+  "components": {
+    "BottomNav": {
+      "home": "Home",
+      "walk": "Walk",
+      "history": "History",
+      "ai": "AI"
+    },
+    "DistChart": {
+      "empty": "No poops logged in the last 7 days"
+    },
+    "DogProfileSheet": {
+      "title": "Dog Profile",
+      "name": "Name",
+      "namePlaceholder": "e.g. Buddy",
+      "gender": "Sex (optional)",
+      "birthYear": "Birth year (optional)",
+      "birthYearPlaceholder": "e.g. 2021",
+      "birthYearHint": "Just the year. Age updates automatically",
+      "agePreview": "About {age} now",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "PoopForm": {
+      "title": "Log Poop",
+      "consistency": "Shape",
+      "color": "Color",
+      "criticalWarning": "Black or bloody stool? See a vet as soon as possible.",
+      "notePlaceholder": "Note (optional)",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "PwaPrompt": {
+      "updateTitle": "New version available",
+      "updateBody": "Refresh to update",
+      "installTitle": "Install Sniffari",
+      "installBody": "Add to your Home Screen to open it like an app",
+      "update": "Update",
+      "dismiss": "Not now",
+      "install": "Install"
+    },
+    "WalkEndSheet": {
+      "title": "End This Walk",
+      "duration": "Duration",
+      "distance": "Distance",
+      "poops": "Poops",
+      "poopCount": "{n}",
+      "weather": "Weather",
+      "detecting": "Detecting…",
+      "tempPlaceholder": "Temp",
+      "energy": "Energy level",
+      "notePlaceholder": "Notes about this walk (optional)",
+      "keepWalking": "Keep Walking",
+      "ending": "Ending…",
+      "endWalk": "End Walk"
+    },
+    "WalkTimer": {
+      "walking": "Walking"
+    }
+  },
+  "labels": {
+    "gender": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "age": {
+      "underOne": "Under 1 year old",
+      "years": "{n} year old | {n} years old"
+    },
+    "energy": {
+      "high": "Full of energy",
+      "normal": "Normal",
+      "tired": "Tired",
+      "low": "Sluggish"
+    },
+    "consistency": {
+      "normal": "Normal",
+      "soft": "Soft",
+      "loose": "Runny",
+      "hard": "Hard"
+    },
+    "color": {
+      "brown": "Brown",
+      "yellow": "Yellow",
+      "black": "Black",
+      "red": "Bloody"
+    },
+    "weather": {
+      "clear": "Clear",
+      "partly": "Partly cloudy",
+      "cloudy": "Overcast",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "thunder": "Thunderstorm"
+    },
+    "defaultDogName": "My dog"
+  },
+  "time": {
+    "unit": {
+      "hours": "hr",
+      "minutes": "min"
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "weekdayShort": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    }
+  },
+  "errors": {
+    "notSignedIn": "You're not signed in.",
+    "generateFailed": "Couldn't generate the report. Please try again later."
+  }
+}

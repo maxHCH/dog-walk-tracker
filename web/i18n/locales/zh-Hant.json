@@ -1,0 +1,239 @@
+{
+  "app": {
+    "title": "嗅 Sniffari"
+  },
+  "pages": {
+    "index": {
+      "greeting": {
+        "night": "夜深了",
+        "morning": "早安",
+        "afternoon": "午安",
+        "evening": "晚安"
+      },
+      "greetingWithName": {
+        "night": "夜深了，{name}",
+        "morning": "早安，{name}",
+        "afternoon": "午安，{name}",
+        "evening": "晚安，{name}"
+      },
+      "saveFailed": "儲存失敗，請確認資料表已建立",
+      "edit": "編輯",
+      "setUp": "設定",
+      "setupPrompt": "幫狗狗建立基本資料，首頁就會跟牠打招呼 ›",
+      "walkInProgress": "散步進行中…",
+      "backToTimer": "回到計時",
+      "end": "結束",
+      "confirmEndWalk": "結束這次散步？（從首頁結束不會記錄路線）",
+      "cancel": "取消",
+      "ending": "結束中…",
+      "staleWalkTitle": "還在散步中（已 {n} 小時）",
+      "staleWalkBody": "忘記結束了嗎？選一個比較接近的散步時長，幫你補上結束時間：",
+      "minutesShort": "{n} 分",
+      "hoursShort": "{n} 小時",
+      "endNow": "用現在",
+      "todayOverview": "今日總覽",
+      "walksToday": "今日散步",
+      "totalDuration": "總時長",
+      "poopsToday": "今日便便",
+      "abnormalPoops": "異常便便",
+      "timesUnit": "次",
+      "todayPoops": "今日便便記錄",
+      "deletePoopAria": "刪除便便記錄",
+      "confirmDeletePoop": "刪除這筆便便記錄？",
+      "deleting": "刪除中…",
+      "delete": "刪除",
+      "nothingToday": "今天還沒有記錄",
+      "useIphoneApp": "散步請用 iPhone App 記錄，這裡可查看歷史與 AI 週報"
+    },
+    "analysis": {
+      "generateFailed": "產生失敗，請稍後再試",
+      "title": "AI 健康分析",
+      "updatedAt": "更新於 {time}",
+      "analyzing": "分析中",
+      "regenerate": "重新產生",
+      "insufficient": "資料還太少，無法做出可靠分析\n多記幾天散步與便便再回來吧",
+      "emptyTitle": "產生本週健康觀察",
+      "emptyBody": "讓 Claude 分析近 7 天的散步量與便便趨勢，\n給你一份白話的健康摘要與建議。",
+      "claudeAnalyzing": "Claude 分析中…",
+      "generate": "產生本週分析",
+      "vetWarning": "偵測到需要注意的警訊，建議盡快帶狗狗就醫檢查。",
+      "summary": "健康摘要",
+      "poopTrend": "便便趨勢",
+      "activity": "散步活動量",
+      "weather": "天氣與健康",
+      "suggestions": "照護建議",
+      "disclaimer": "此為 AI 觀察，非獸醫診斷，有疑慮請諮詢專業獸醫。"
+    },
+    "history": {
+      "title": "歷史記錄",
+      "last7Days": "近 7 天趨勢",
+      "totalDuration": "總時長 {duration}",
+      "walks": "散步次數",
+      "poops": "便便次數",
+      "abnormalPoops": "異常便便",
+      "consistencyDist": "形狀分布",
+      "colorDist": "顏色分布",
+      "poopCount": "{n} 次",
+      "empty": "還沒有歷史記錄\n完成第一次散步後就會出現在這裡"
+    },
+    "confirm": {
+      "linkExpired": "登入連結已失效或被使用過，請重新取得一封新的登入信。",
+      "timeout": "登入逾時，請重新嘗試。",
+      "signInAgain": "重新登入",
+      "signingIn": "登入中…"
+    },
+    "login": {
+      "title": "嗅 Sniffari",
+      "tagline": "記錄散步與便便，AI 守護毛孩健康",
+      "signIn": "登入",
+      "signUp": "註冊",
+      "passwordTooShort": "密碼至少需 6 個字元",
+      "signUpCheckEmail": "註冊成功！請至信箱點擊驗證信後再登入。",
+      "genericError": "發生錯誤",
+      "invalidCredentials": "Email 或密碼錯誤",
+      "alreadyRegistered": "此 Email 已註冊，請直接登入",
+      "emailNotConfirmed": "此帳號尚未完成 Email 驗證",
+      "rateLimited": "操作太頻繁，請稍後再試",
+      "emailPlaceholder": "Email",
+      "passwordPlaceholder": "密碼（至少 6 字元）",
+      "processing": "處理中…",
+      "toSignUp": "還沒有帳號？前往註冊",
+      "toSignIn": "已有帳號？前往登入"
+    },
+    "walk": {
+      "geoDenied": "未授權定位，僅計時",
+      "geoUnsupported": "裝置不支援定位",
+      "geoWeak": "定位訊號不佳",
+      "logFailed": "記錄失敗",
+      "endFailed": "無法結束散步",
+      "useIphoneTitle": "散步請用 iPhone App",
+      "useIphoneBody": "網頁版改為檢視工具，可查看歷史、趨勢與 AI 週報",
+      "backHome": "回首頁",
+      "screenAwake": "螢幕保持亮著，持續記錄路線",
+      "logPoop": "記錄便便",
+      "poopCount": "本次已記錄 {n} 次",
+      "endWalk": "結束散步"
+    }
+  },
+  "components": {
+    "BottomNav": {
+      "home": "首頁",
+      "walk": "散步",
+      "history": "歷史",
+      "ai": "AI"
+    },
+    "DistChart": {
+      "empty": "這 7 天還沒有便便記錄"
+    },
+    "DogProfileSheet": {
+      "title": "狗狗資料",
+      "name": "名字",
+      "namePlaceholder": "例如：小白",
+      "gender": "性別（可選）",
+      "birthYear": "出生年（西元，可選）",
+      "birthYearPlaceholder": "例如：2021",
+      "birthYearHint": "只需填年份，歲數會自動增長",
+      "agePreview": "目前約 {age}",
+      "cancel": "取消",
+      "save": "儲存",
+      "saving": "儲存中…"
+    },
+    "PoopForm": {
+      "title": "記錄便便",
+      "consistency": "形狀",
+      "color": "顏色",
+      "criticalWarning": "黑色或帶血便建議盡快就醫檢查。",
+      "notePlaceholder": "備註（可選）",
+      "cancel": "取消",
+      "save": "儲存",
+      "saving": "儲存中…"
+    },
+    "PwaPrompt": {
+      "updateTitle": "有新版本",
+      "updateBody": "重新整理以更新",
+      "installTitle": "安裝「嗅」",
+      "installBody": "加到主畫面，像 App 一樣開啟",
+      "update": "更新",
+      "dismiss": "略過",
+      "install": "安裝"
+    },
+    "WalkEndSheet": {
+      "title": "結束這次散步",
+      "duration": "時長",
+      "distance": "距離",
+      "poops": "便便",
+      "poopCount": "{n} 次",
+      "weather": "散步天氣",
+      "detecting": "偵測中…",
+      "tempPlaceholder": "溫度",
+      "energy": "這趟活力",
+      "notePlaceholder": "這次散步的備註（可選）",
+      "keepWalking": "繼續散步",
+      "ending": "結束中…",
+      "endWalk": "結束散步"
+    },
+    "WalkTimer": {
+      "walking": "散步中"
+    }
+  },
+  "labels": {
+    "gender": {
+      "male": "公",
+      "female": "母"
+    },
+    "age": {
+      "underOne": "未滿 1 歲",
+      "years": "{n} 歲"
+    },
+    "energy": {
+      "high": "活力充沛",
+      "normal": "正常",
+      "tired": "累了",
+      "low": "不太動"
+    },
+    "consistency": {
+      "normal": "正常",
+      "soft": "軟便",
+      "loose": "稀水",
+      "hard": "偏硬"
+    },
+    "color": {
+      "brown": "棕色",
+      "yellow": "黃色",
+      "black": "黑色",
+      "red": "帶血"
+    },
+    "weather": {
+      "clear": "晴",
+      "partly": "多雲",
+      "cloudy": "陰",
+      "fog": "霧",
+      "drizzle": "毛毛雨",
+      "rain": "雨",
+      "snow": "雪",
+      "thunder": "雷雨"
+    },
+    "defaultDogName": "我家狗狗"
+  },
+  "time": {
+    "unit": {
+      "hours": "小時",
+      "minutes": "分"
+    },
+    "today": "今天",
+    "yesterday": "昨天",
+    "weekdayShort": {
+      "sun": "日",
+      "mon": "一",
+      "tue": "二",
+      "wed": "三",
+      "thu": "四",
+      "fri": "五",
+      "sat": "六"
+    }
+  },
+  "errors": {
+    "notSignedIn": "尚未登入",
+    "generateFailed": "產生失敗，請稍後再試"
+  }
+}

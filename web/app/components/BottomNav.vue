@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // 底部導覽列；「散步中」時在散步分頁顯示提示點（計劃書 §5.1）
 const { isWalking } = useWalk()
+const { t } = useI18n()
 
-const items = [
-  { to: '/', label: '首頁', icon: 'lucide:house' },
-  { to: '/walk', label: '散步', icon: 'lucide:footprints', walk: true },
-  { to: '/history', label: '歷史', icon: 'lucide:calendar-days' },
-  { to: '/analysis', label: 'AI', icon: 'lucide:sparkles' },
-]
+const items = computed(() => [
+  { to: '/', label: t('components.BottomNav.home'), icon: 'lucide:house' },
+  { to: '/walk', label: t('components.BottomNav.walk'), icon: 'lucide:footprints', walk: true },
+  { to: '/history', label: t('components.BottomNav.history'), icon: 'lucide:calendar-days' },
+  { to: '/analysis', label: t('components.BottomNav.ai'), icon: 'lucide:sparkles' },
+])
 </script>
 
 <template>

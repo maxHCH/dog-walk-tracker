@@ -5,6 +5,16 @@ import type { DayBar } from '~/composables/useStats'
 // 純 CSS flex，無外部繪圖庫，離線可用。
 const props = defineProps<{ days: DayBar[] }>()
 
+// 週幾短標籤依目前語系由 Intl 產生（不用 composable 給的中文標籤）
+const { $i18n } = useNuxtApp()
+const weekdayFmt = computed(() =>
+  new Intl.DateTimeFormat($i18n.localeProperties.value.language, { weekday: 'narrow' }),
+)
+function weekdayLabel(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return weekdayFmt.value.format(new Date(y!, m! - 1, d!))
+}
+
 const maxSec = computed(() => Math.max(60, ...props.days.map((d) => d.durationSec)))
 
 function heightPct(sec: number): number {
@@ -32,7 +42,7 @@ function minutes(sec: number): number {
           :style="{ height: `${Math.max(d.durationSec ? 8 : 4, heightPct(d.durationSec) * 0.56)}px` }"
         />
       </div>
-      <span class="text-[11px] text-gray-400">{{ d.label }}</span>
+      <span class="text-[11px] text-gray-400">{{ weekdayLabel(d.date) }}</span>
     </div>
   </div>
 </template>

@@ -4,6 +4,7 @@
 const user = useSupabaseUser()
 const router = useRouter()
 const route = useRoute()
+const { t } = useI18n()
 
 const errorMsg = ref('')
 
@@ -24,14 +25,14 @@ onMounted(() => {
   const err = readError()
   if (err) {
     errorMsg.value = err.includes('expired') || err.includes('invalid')
-      ? '登入連結已失效或被使用過，請重新取得一封新的登入信。'
+      ? t('pages.confirm.linkExpired')
       : err
     return
   }
   // 沒有錯誤但 3 秒內仍未建立 session → 提示重試，避免無限等待
   setTimeout(() => {
     if (!user.value && !errorMsg.value) {
-      errorMsg.value = '登入逾時，請重新嘗試。'
+      errorMsg.value = t('pages.confirm.timeout')
     }
   }, 3000)
 })
@@ -47,9 +48,9 @@ watchEffect(() => {
       <div class="text-5xl">⏰</div>
       <p class="mt-4 max-w-xs text-sm text-gray-600">{{ errorMsg }}</p>
       <NuxtLink to="/login" class="btn mt-6 w-56 bg-walk text-white">
-        重新登入
+        {{ $t('pages.confirm.signInAgain') }}
       </NuxtLink>
     </template>
-    <p v-else class="text-gray-500">登入中…</p>
+    <p v-else class="text-gray-500">{{ $t('pages.confirm.signingIn') }}</p>
   </main>
 </template>

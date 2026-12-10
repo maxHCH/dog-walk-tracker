@@ -12,6 +12,7 @@ export interface DogInput {
 export function useDog() {
   const supabase = useSupabaseClient<Database>()
   const user = useSupabaseUser()
+  const { $i18n } = useNuxtApp()
 
   const dog = useState<Dog | null>('dog:profile', () => null)
   const loaded = useState<boolean>('dog:loaded', () => false)
@@ -37,7 +38,7 @@ export function useDog() {
 
   /** 新增或更新狗狗資料（依 user_id 唯一性 upsert） */
   async function saveDog(input: DogInput): Promise<Dog> {
-    if (!user.value) throw new Error('尚未登入')
+    if (!user.value) throw new Error($i18n.t('errors.notSignedIn'))
     const { data, error } = await supabase
       .from('dogs')
       .upsert(
