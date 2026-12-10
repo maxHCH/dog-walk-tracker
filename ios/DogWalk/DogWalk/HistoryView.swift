@@ -20,6 +20,14 @@ struct HistoryView: View {
     @State private var path: [Walk] = []
     /// 等待確認刪除的散步
     @State private var walkToDelete: Walk?
+    @State private var showingRecap = false
+
+    /// 12 月看今年、1 月看去年；那一年有散步才顯示入口
+    private var recapYear: Int? {
+        guard let year = YearRecapStats.currentRecapYear() else { return nil }
+        let hasWalks = walks.contains { Calendar.current.component(.year, from: $0.startedAt) == year }
+        return hasWalks ? year : nil
+    }
 
     init(userID: UUID) {
         self.userID = userID
@@ -60,6 +68,16 @@ struct HistoryView: View {
             }
         }
         .task { await store.pull.pullAll(userID: userID, in: context) }
+        .fullScreenCover(isPresented: $showingRecap) {
+            if let year = recapYear {
+                YearRecapView(stats: YearRecapStats(
+                    year: year,
+                    dogName: store.dog.name ?? WalkStore.fallbackDogName,
+                    walks: walks,
+                    poops: poops
+                ))
+            }
+        }
     }
 
     // MARK: - 分組
@@ -101,6 +119,9 @@ struct HistoryView: View {
                         .font(.caption)
                         .foregroundStyle(Color.muted)
                         .help(error)
+                }
+                if let year = recapYear {
+                    YearRecapBanner(year: year) { showingRecap = true }
                 }
                 WeekStatsCard(walks: walks, poops: poops)
                 ForEach(days) { group in

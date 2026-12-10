@@ -17,6 +17,9 @@ struct WalkView: View {
 
     @State private var showPoopSheet = false
     @State private var showEndSheet = false
+    /// 剛結束的散步：結束畫面收起後，接著跳出分享卡
+    @State private var endedWalk: Walk?
+    @State private var walkToShare: Walk?
 
     init(userID: UUID) {
         self.userID = userID
@@ -52,7 +55,11 @@ struct WalkView: View {
                 )
             }
         }
-        .sheet(isPresented: $showEndSheet) {
+        // 不能在結束畫面還沒收完時就開下一個 sheet（iOS 會忽略），所以等 onDismiss 再開
+        .sheet(isPresented: $showEndSheet, onDismiss: {
+            walkToShare = endedWalk
+            endedWalk = nil
+        }) {
             if let walk = activeWalk {
                 WalkEndSheet(
                     walk: walk,
@@ -61,8 +68,12 @@ struct WalkView: View {
                     weatherLoading: store.isFetchingWeather
                 ) { note, energy, weather in
                     store.endWalk(walk, note: note, energy: energy, weather: weather, in: context)
+                    endedWalk = walk
                 }
             }
+        }
+        .sheet(item: $walkToShare) { walk in
+            ShareCardSheet(walk: walk, title: "散步完成！")
         }
         // 觸發點 2：畫面出現（含冷啟動）
         .task {

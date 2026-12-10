@@ -203,6 +203,8 @@ private struct ShareCard: View {
 /// 預覽分享卡，按「分享」叫出系統分享選單（IG、LINE、儲存影像…）
 struct ShareCardSheet: View {
     let walk: Walk
+    /// 從詳情頁開是「分享散步」；剛結束散步時跳出來則是「散步完成！」
+    var title = "分享散步"
 
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage?
@@ -228,7 +230,7 @@ struct ShareCardSheet: View {
                     }
                 }
             }
-            .navigationTitle("分享散步")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
