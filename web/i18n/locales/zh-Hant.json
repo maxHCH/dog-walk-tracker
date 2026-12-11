@@ -98,7 +98,8 @@
       "passwordPlaceholder": "密碼（至少 6 字元）",
       "processing": "處理中…",
       "toSignUp": "還沒有帳號？前往註冊",
-      "toSignIn": "已有帳號？前往登入"
+      "toSignIn": "已有帳號？前往登入",
+      "privacy": "隱私權政策"
     },
     "walk": {
       "geoDenied": "未授權定位，僅計時",

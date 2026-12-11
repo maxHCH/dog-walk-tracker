@@ -789,16 +789,6 @@
         }
       }
     },
-    "DOG WALK TRACKER": {
-      "localizations": {
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DOG WALK TRACKER"
-          }
-        }
-      }
-    },
     "Done": {
       "localizations": {
         "zh-Hant": {
@@ -2150,6 +2140,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "儲存或拷貝後，到 IG 限時動態把它當貼圖疊在照片上。"
+          }
+        }
+      }
+    },
+    "Privacy Policy": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱私權政策"
           }
         }
       }

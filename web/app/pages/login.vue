@@ -75,8 +75,7 @@ function translateError(msg: string): string {
   <main class="flex min-h-screen flex-col items-center justify-center px-6">
     <div class="mb-9 text-center">
       <Icon name="lucide:dog" class="text-6xl text-walk" />
-      <p class="eyebrow mt-4 text-clay">Dog Walk Tracker</p>
-      <h1 class="mt-2 font-serif text-3xl font-semibold text-ink">{{ $t('pages.login.title') }}</h1>
+      <h1 class="mt-4 font-serif text-3xl font-semibold text-ink">{{ $t('pages.login.title') }}</h1>
       <p class="mt-2 text-sm text-muted">{{ $t('pages.login.tagline') }}</p>
     </div>
 
@@ -118,5 +117,9 @@ function translateError(msg: string): string {
     >
       {{ mode === 'signin' ? $t('pages.login.toSignUp') : $t('pages.login.toSignIn') }}
     </button>
+
+    <NuxtLink to="/privacy" class="mt-10 text-xs text-muted underline underline-offset-4">
+      {{ $t('pages.login.privacy') }}
+    </NuxtLink>
   </main>
 </template>

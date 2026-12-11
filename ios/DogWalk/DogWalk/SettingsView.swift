@@ -110,6 +110,8 @@ struct SettingsView: View {
             }
             Button("Sign Out") { Task { try? await auth.signOut() } }
                 .tint(Color.ink)
+            Link("Privacy Policy", destination: AppLinks.privacyPolicy)
+                .tint(Color.ink)
         }
     }
 

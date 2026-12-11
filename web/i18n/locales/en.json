@@ -98,7 +98,8 @@
       "passwordPlaceholder": "Password (at least 6 characters)",
       "processing": "Working…",
       "toSignUp": "Don't have an account? Sign up",
-      "toSignIn": "Already have an account? Sign in"
+      "toSignIn": "Already have an account? Sign in",
+      "privacy": "Privacy Policy"
     },
     "walk": {
       "geoDenied": "Location access denied. Timing only.",

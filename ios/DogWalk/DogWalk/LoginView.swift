@@ -26,6 +26,10 @@ struct LoginView: View {
                 fields
                 messages
                 toggleModeButton
+                Link("Privacy Policy", destination: AppLinks.privacyPolicy)
+                    .font(.caption)
+                    .foregroundStyle(Color.muted)
+                    .padding(.top, 32)
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: 420)
@@ -37,15 +41,10 @@ struct LoginView: View {
             Image(systemName: "dog")
                 .font(.system(size: 52))
                 .foregroundStyle(Color.walk)
-            Text("DOG WALK TRACKER")
-                .font(.caption.weight(.semibold))
-                .tracking(2.5)
-                .foregroundStyle(Color.clay)
-                .padding(.top, 16)
             Text("Sniffari")
                 .font(.system(size: 30, weight: .semibold, design: .serif))
                 .foregroundStyle(Color.ink)
-                .padding(.top, 8)
+                .padding(.top, 16)
             Text("Log walks and poops — AI helps keep your pup healthy")
                 .font(.subheadline)
                 .foregroundStyle(Color.muted)
