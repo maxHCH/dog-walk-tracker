@@ -5,6 +5,8 @@ import { unitSystem } from '~/utils/units'
 // 實際分析在 Supabase Edge Function `ai-report`（API key 只存在 Supabase secrets）。
 
 export interface HealthReport {
+  /** 一句話標題；早期報告沒有 */
+  headline?: string
   summary: string
   poop_assessment: string
   activity_assessment: string

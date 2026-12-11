@@ -2343,6 +2343,36 @@
           }
         }
       }
+    },
+    "See a vet": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議就醫"
+          }
+        }
+      }
+    },
+    "Worth watching": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "值得留意"
+          }
+        }
+      }
+    },
+    "Looking good": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看起來不錯"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

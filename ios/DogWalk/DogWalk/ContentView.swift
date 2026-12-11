@@ -24,7 +24,7 @@ struct ContentView: View {
                     HistoryView(userID: userID)
                         .tabItem { Label("History", systemImage: "calendar") }
                         .tag(Tab.history)
-                    InsightsView()
+                    InsightsView(userID: userID)
                         .tabItem { Label("Insights", systemImage: "sparkles") }
                         .tag(Tab.insights)
                     SettingsView(userID: userID)

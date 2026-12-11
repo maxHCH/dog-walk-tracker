@@ -1,5 +1,6 @@
 import Foundation
 import Supabase
+import SwiftData
 import SwiftUI
 
 // AI 健康月報。移植自 web/app/pages/analysis.vue + composables/useAiReport.ts。
@@ -12,6 +13,8 @@ import SwiftUI
 
 /// Claude 回傳的報告內容（ai_reports.detail_json）
 nonisolated struct HealthReport: Codable, Equatable {
+    /// 一句話標題（例如「穩定健康的一個月」）。早期報告沒有
+    var headline: String?
     var summary: String
     var poopAssessment: String
     var activityAssessment: String
@@ -24,7 +27,7 @@ nonisolated struct HealthReport: Codable, Equatable {
     var kind: String?
 
     enum CodingKeys: String, CodingKey {
-        case summary, suggestions, anomaly, kind
+        case headline, summary, suggestions, anomaly, kind
         case poopAssessment = "poop_assessment"
         case activityAssessment = "activity_assessment"
         case weatherAssessment = "weather_assessment"
@@ -140,6 +143,14 @@ final class AIReportStore {
 
 struct InsightsView: View {
     @State private var store = AIReportStore()
+    /// 報告區間的數字直接從本機紀錄算：準確，也讓 AI 的文字不必再列一堆數字
+    @Query private var walks: [Walk]
+    @Query private var poops: [Poop]
+
+    init(userID: UUID) {
+        _walks = Query(filter: #Predicate<Walk> { $0.userID == userID && $0.endedAt != nil })
+        _poops = Query(filter: #Predicate<Poop> { $0.userID == userID })
+    }
 
     var body: some View {
         NavigationStack {
@@ -268,31 +279,30 @@ struct InsightsView: View {
 
     @ViewBuilder
     private func reportBody(_ r: HealthReport) -> some View {
-        if r.vetRecommended {
-            Label("We spotted some warning signs. Consider taking your dog to the vet soon.", systemImage: "exclamationmark.triangle.fill")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(Color.alertRed)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .background(Color.alertBg)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-        }
-        section(String(localized: "Health summary"), r.summary, prominent: true)
-        section(String(localized: "Poop trends"), r.poopAssessment)
-        section(String(localized: "Walk activity"), r.activityAssessment)
+        hero(r)
+        if let latest = store.latest { statsRow(latest) }
+        section(String(localized: "Poop trends"), r.poopAssessment, icon: "leaf.fill", tint: .poop, bg: .poopBg)
+        section(String(localized: "Walk activity"), r.activityAssessment, icon: "figure.walk", tint: .walk, bg: .walkBg)
         if let weather = r.weatherAssessment, !weather.isEmpty {
-            section(String(localized: "Weather & health"), weather)
+            section(String(localized: "Weather & health"), weather, icon: "cloud.sun.fill", tint: .clay, bg: .poopBg)
         }
         if !r.suggestions.isEmpty {
             card {
-                VStack(alignment: .leading, spacing: 10) {
-                    eyebrow(String(localized: "Care tips"))
-                    ForEach(Array(r.suggestions.enumerated()), id: \.offset) { _, tip in
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "checkmark").foregroundStyle(Color.walk)
-                            Text(tip).foregroundStyle(Color.ink)
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionTitle(String(localized: "Care tips"), icon: "heart.fill", tint: .ai, bg: .aiBg)
+                    ForEach(Array(r.suggestions.enumerated()), id: \.offset) { index, tip in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text(verbatim: "\(index + 1)")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Color.ai)
+                                .frame(width: 20, height: 20)
+                                .background(Color.aiBg, in: Circle())
+                            Text(tip)
+                                .font(.subheadline)
+                                .foregroundStyle(Color.ink)
+                                .lineSpacing(3)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .font(.subheadline)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -309,39 +319,135 @@ struct InsightsView: View {
         .padding(.top, 4)
     }
 
-    private func section(_ title: String, _ text: String, prominent: Bool = false) -> some View {
+    /// 重點卡：狀態標籤 + 一句話標題 + 簡短摘要
+    private func hero(_ r: HealthReport) -> some View {
+        let status: (text: String, icon: String, fg: Color, bg: Color) =
+            r.vetRecommended ? (String(localized: "See a vet"), "cross.case.fill", .alertRed, .alertBg)
+            : r.anomaly ? (String(localized: "Worth watching"), "eye.fill", .poop, .poopBg)
+            : (String(localized: "Looking good"), "checkmark.seal.fill", .walk, .walkBg)
+        return card {
+            VStack(alignment: .leading, spacing: 10) {
+                Label(status.text, systemImage: status.icon)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(status.fg)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(status.bg, in: Capsule())
+                if let headline = r.headline, !headline.isEmpty {
+                    Text(headline)
+                        .font(.system(size: 22, weight: .semibold, design: .serif))
+                        .foregroundStyle(Color.ink)
+                }
+                Text(r.summary)
+                    .font(.callout)
+                    .foregroundStyle(Color.ink.opacity(0.85))
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if r.vetRecommended {
+                    Text("We spotted some warning signs. Consider taking your dog to the vet soon.")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(Color.alertRed)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// 報告區間內的數字：散步、距離、便便、正常比例
+    @ViewBuilder
+    private func statsRow(_ report: AIReportRow) -> some View {
+        if let range = dateRange(report) {
+            let periodWalks = walks.filter { range.contains($0.startedAt) }
+            let periodPoops = poops.filter { range.contains($0.loggedAt) }
+            if !periodWalks.isEmpty || !periodPoops.isEmpty {
+                let meters = periodWalks.compactMap(\.distanceM).reduce(0, +)
+                let normal = periodPoops.filter { !$0.isAbnormal }.count
+                HStack(spacing: 8) {
+                    statTile("\(periodWalks.count)", String(localized: "Walks"), fg: .walk, bg: .walkBg)
+                    statTile(distanceShort(meters), String(localized: "Distance"), fg: .walk, bg: .walkBg)
+                    statTile("\(periodPoops.count)", String(localized: "Poops"), fg: .poop, bg: .poopBg)
+                    statTile(periodPoops.isEmpty ? "—" : "\(Int((Double(normal) / Double(periodPoops.count) * 100).rounded()))%",
+                             String(localized: "Normal"), fg: .poop, bg: .poopBg)
+                }
+            }
+        }
+    }
+
+    /// 格子很窄：距離只留一位小數
+    private func distanceShort(_ meters: Int) -> String {
+        let parts = formatDistanceSplit(Double(meters), fractionDigits: 1)
+        return "\(parts.value) \(parts.unit)"
+    }
+
+    private func statTile(_ value: String, _ label: String, fg: Color, bg: Color) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(fg)
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(Color.muted)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(bg)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func section(_ title: String, _ text: String, icon: String, tint: Color, bg: Color) -> some View {
         card {
-            VStack(alignment: .leading, spacing: 8) {
-                eyebrow(title, color: prominent ? .clay : .muted)
+            VStack(alignment: .leading, spacing: 10) {
+                sectionTitle(title, icon: icon, tint: tint, bg: bg)
                 Text(text)
-                    .font(prominent ? .body : .subheadline)
-                    .foregroundStyle(Color.ink)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ink.opacity(0.85))
+                    .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private func eyebrow(_ text: String, color: Color = .muted) -> some View {
-        Text(text.uppercased())
-            .font(.caption.weight(.semibold))
-            .tracking(1.2)
-            .foregroundStyle(color)
+    private func sectionTitle(_ title: String, icon: String, tint: Color, bg: Color) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 26, height: 26)
+                .background(bg, in: Circle())
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ink)
+        }
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
-            .padding(18)
+            .padding(16)
             .background(Color.surface)
             .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
+    /// 報告區間（當地日期，含最後一天）
+    private func dateRange(_ report: AIReportRow) -> Range<Date>? {
+        guard let start = localDay(report.periodStart), let end = localDay(report.periodEnd),
+              let endNext = Calendar.current.date(byAdding: .day, value: 1, to: end) else { return nil }
+        return start..<endNext
+    }
+
+    private func localDay(_ ymd: String) -> Date? {
+        let parts = ymd.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
     /// "2026-12-11" → 「12月11日」/ "Dec 11"
     private func dayText(_ ymd: String) -> String {
-        let parts = ymd.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3,
-              let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-        else { return ymd }
+        guard let date = localDay(ymd) else { return ymd }
         return date.formatted(.dateTime.month(.abbreviated).day())
     }
 }

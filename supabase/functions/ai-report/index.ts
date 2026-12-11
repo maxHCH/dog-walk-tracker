@@ -66,6 +66,7 @@ function systemPrompt(lang: Lang, units: Units): string {
     '- This is a monthly report: look for trends across the period (e.g. compare earlier weeks with recent ones — is poop quality improving, is walking time dropping, is energy changing?). Mention a trend only if the data clearly shows it.',
     '- Days without any record may simply be days the owner forgot to log; do not treat missing days as the dog not walking.',
     '- If everything looks healthy, be positive; do not force problems.',
+    '- Keep it short and easy to scan on a phone. The app already shows the totals (walk count, distance, poop count, % normal), so do not list raw counts; mention a number or date only when it makes a point.',
     'Always reply only through the health_report tool.',
   ].join('\n')
 }
@@ -78,20 +79,21 @@ const REPORT_TOOL: Anthropic.Tool = {
   input_schema: {
     type: 'object',
     properties: {
-      summary: { type: 'string', description: 'Overall health summary for the month in 2–3 plain sentences, including the most notable trend if any' },
-      poop_assessment: { type: 'string', description: 'Poop trends and consistency/color observations' },
-      activity_assessment: { type: 'string', description: 'Walking activity and energy-level observations' },
-      weather_assessment: { type: 'string', description: 'Observations and tips based on walk weather (temperature/condition); if no weather data, say it has not been collected yet' },
+      headline: { type: 'string', description: 'A short, warm title for the month, at most 6 words (e.g. "A steady, healthy month")' },
+      summary: { type: 'string', description: 'Overall summary in 1–2 short sentences (about 35 words max), including the most notable trend if any' },
+      poop_assessment: { type: 'string', description: 'Poop trends and consistency/color observations, 1–2 short sentences (about 30 words max)' },
+      activity_assessment: { type: 'string', description: 'Walking activity and energy-level observations, 1–2 short sentences (about 30 words max)' },
+      weather_assessment: { type: 'string', description: 'Weather observations and tips, 1–2 short sentences (about 30 words max); if no weather data, say it has not been collected yet' },
       suggestions: {
         type: 'array',
         items: { type: 'string' },
-        description: '1–4 concrete, actionable care tips',
+        description: '1–3 concrete, actionable care tips, each under 15 words',
       },
       anomaly: { type: 'boolean', description: 'Whether there is anything abnormal worth attention' },
       vet_recommended: { type: 'boolean', description: 'Whether a vet visit is recommended (true for warning signs like black or bloody poop)' },
     },
     required: [
-      'summary', 'poop_assessment', 'activity_assessment',
+      'headline', 'summary', 'poop_assessment', 'activity_assessment',
       'weather_assessment', 'suggestions', 'anomaly', 'vet_recommended',
     ],
   },

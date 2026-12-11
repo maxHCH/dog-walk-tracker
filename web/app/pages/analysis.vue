@@ -110,6 +110,7 @@ async function onGenerate() {
       <!-- 摘要 -->
       <section class="card p-5">
         <p class="eyebrow mb-2.5 text-clay">{{ $t('pages.analysis.summary') }}</p>
+        <h2 v-if="report.headline" class="mb-2 font-serif text-xl font-semibold text-ink">{{ report.headline }}</h2>
         <p class="text-[15px] leading-relaxed text-ink">{{ report.summary }}</p>
       </section>
 

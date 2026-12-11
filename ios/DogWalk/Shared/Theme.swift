@@ -29,6 +29,7 @@ extension Color {
     static let clay = Color(hex: 0x9E6B2F)
     // AI 功能專用的紫色，跟網頁版 tailwind 的 ai 一致
     static let ai = Color(hex: 0x534AB7)
+    static let aiBg = Color(hex: 0xEEEDFE)
 
     // 深色底（動態島、鎖定畫面、透明分享貼圖疊在照片上）時，深綠、深棕看不清楚，改用亮一點的同色系
     static let walkOnDark = Color(hex: 0x5DCAA5)
