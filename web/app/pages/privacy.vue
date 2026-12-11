@@ -26,7 +26,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
           'Dog profile: name, sex, and birth year, if you fill them in.',
           'Walks: start and end time, duration, distance, GPS route, weather at the start of the walk, energy level, and any notes you write.',
           'Poop logs: time, consistency, color, and optional notes.',
-          'AI weekly reports that you choose to generate.',
+          'AI monthly reports that you choose to generate.',
         ],
       },
       {
@@ -41,7 +41,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
         items: [
           'To show your walk history, statistics, and yearly recap.',
           'To sync your records between the iPhone app and the web app.',
-          'To generate AI weekly reports when you ask for one.',
+          'To generate an AI monthly report when you ask for one.',
         ],
       },
       {
@@ -50,7 +50,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
         items: [
           'Supabase — hosts our database and sign-in. Stores your account and all the records listed above.',
           'Vercel — hosts the web app.',
-          'Anthropic (Claude) — only when you generate an AI weekly report. We send a summary of the past 7 days (walk times, durations, distances, weather, energy, poop logs and their notes) plus your dog’s name, sex, and birth year. Your email and GPS routes are not sent. Under Anthropic’s commercial terms, this data is not used to train their models.',
+          'Anthropic (Claude) — only when you generate an AI monthly report. We send a summary of the past 30 days (walk times, durations, distances, weather, energy, poop logs and their notes), your dog’s name, sex, and birth year, and your time zone (so days are counted correctly). Your email and GPS routes are not sent. Under Anthropic’s commercial terms, this data is not used to train their models.',
           'Open-Meteo — when a walk starts, your current coordinates are sent to look up the weather. No account information is included.',
         ],
       },
@@ -107,7 +107,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
           '狗狗資料：名字、性別、出生年，若你有填寫。',
           '散步：開始與結束時間、時長、距離、GPS 路線、出發時的天氣、精神狀態，以及你寫的備註。',
           '便便紀錄：時間、形狀、顏色與備註（選填）。',
-          '你主動產生的 AI 週報。',
+          '你主動產生的 AI 月報。',
         ],
       },
       {
@@ -122,7 +122,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
         items: [
           '顯示散步歷史、統計與年度回顧。',
           '在 iPhone App 與網頁版之間同步紀錄。',
-          '在你要求時產生 AI 週報。',
+          '在你要求時產生 AI 月報。',
         ],
       },
       {
@@ -131,7 +131,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
         items: [
           'Supabase：資料庫與登入服務，儲存你的帳號與上述所有紀錄。',
           'Vercel：網頁版主機。',
-          'Anthropic（Claude）：只在你產生 AI 週報時使用。我們會送出近 7 天的摘要（散步時間、時長、距離、天氣、精神狀態、便便紀錄與備註），以及狗狗的名字、性別、出生年。不會送出你的電子郵件和 GPS 路線。依 Anthropic 商業條款，這些資料不會被用來訓練模型。',
+          'Anthropic（Claude）：只在你產生 AI 月報時使用。我們會送出近 30 天的摘要（散步時間、時長、距離、天氣、精神狀態、便便紀錄與備註）、狗狗的名字、性別、出生年，以及你的時區（用來正確計算日期）。不會送出你的電子郵件和 GPS 路線。依 Anthropic 商業條款，這些資料不會被用來訓練模型。',
           'Open-Meteo：開始散步時送出目前座標以查詢天氣，不含任何帳號資訊。',
         ],
       },
@@ -155,7 +155,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
         title: '資料保存與刪除',
         body: [
           '帳號存在期間我們會保存你的資料。你可以隨時刪除單筆散步。',
-          '要刪除全部資料，請到 iPhone App 的「設定 → 刪除帳號與所有資料」。你的帳號、散步、便便紀錄、狗狗資料與 AI 週報會立即從我們的伺服器及手機上永久刪除。',
+          '要刪除全部資料，請到 iPhone App 的「設定 → 刪除帳號與所有資料」。你的帳號、散步、便便紀錄、狗狗資料與 AI 月報會立即從我們的伺服器及手機上永久刪除。',
         ],
       },
       {

@@ -383,12 +383,12 @@
         }
       }
     },
-    "All walks, poop logs, dog info, and AI weekly reports will be permanently deleted from the cloud and this phone. This can’t be undone.": {
+    "All walks, poop logs, dog info, and AI monthly reports will be permanently deleted from the cloud and this phone. This can’t be undone.": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "所有散步、便便、狗狗資料與 AI 週報都會從雲端和這支手機上永久刪除，無法復原。"
+            "value": "所有散步、便便、狗狗資料與 AI 月報都會從雲端和這支手機上永久刪除，無法復原。"
           }
         }
       }
@@ -2084,12 +2084,12 @@
         }
       }
     },
-    "Your dog’s name appears on every walk and in AI weekly reports. Saving requires an internet connection.": {
+    "Your dog’s name appears on every walk and in AI monthly reports. Saving requires an internet connection.": {
       "localizations": {
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "名字會帶入每次散步記錄與 AI 週報。儲存需要網路。"
+            "value": "名字會帶入每次散步記錄與 AI 月報。儲存需要網路。"
           }
         }
       }
@@ -2150,6 +2150,196 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱私權政策"
+          }
+        }
+      }
+    },
+    "AI Health Insights": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 健康分析"
+          }
+        }
+      }
+    },
+    "Analyze this month": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析本月"
+          }
+        }
+      }
+    },
+    "Care tips": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照護建議"
+          }
+        }
+      }
+    },
+    "Claude is analyzing the past 30 days…": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 正在分析近 30 天的資料…"
+          }
+        }
+      }
+    },
+    "Couldn’t generate the report. Please try again later.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "產生失敗，請稍後再試。"
+          }
+        }
+      }
+    },
+    "Couldn’t load your report. Check your connection.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法載入報告，請確認網路連線。"
+          }
+        }
+      }
+    },
+    "Generate this month’s report": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "產生本月分析"
+          }
+        }
+      }
+    },
+    "Get this month’s health insights": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "產生本月健康觀察"
+          }
+        }
+      }
+    },
+    "Health summary": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康摘要"
+          }
+        }
+      }
+    },
+    "Insights": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析"
+          }
+        }
+      }
+    },
+    "Let Claude review the past 30 days of walks and poop trends, and give you a plain-language health summary with tips. You get one analysis per month.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓 Claude 分析近 30 天的散步量與便便趨勢，給你一份白話的健康摘要與建議。每個月可以分析一次。"
+          }
+        }
+      }
+    },
+    "Monthly analysis needs at least %lld days of records in the last 30 days — you have %lld so far. Keep logging and come back!": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月報需要近 30 天內至少 %1$lld 天有紀錄，目前有 %2$lld 天。繼續記錄，之後再回來吧！"
+          }
+        }
+      }
+    },
+    "Next analysis on %@": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次可分析：%@"
+          }
+        }
+      }
+    },
+    "One analysis per month. Days without enough data don’t count.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月可分析一次；資料不足時不會扣次數。"
+          }
+        }
+      }
+    },
+    "Poop trends": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便便趨勢"
+          }
+        }
+      }
+    },
+    "These are AI observations, not a veterinary diagnosis. If you’re concerned, please consult a vet.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此為 AI 觀察，非獸醫診斷，有疑慮請諮詢專業獸醫。"
+          }
+        }
+      }
+    },
+    "Walk activity": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "散步活動量"
+          }
+        }
+      }
+    },
+    "We spotted some warning signs. Consider taking your dog to the vet soon.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偵測到需要注意的警訊，建議盡快帶狗狗就醫檢查。"
+          }
+        }
+      }
+    },
+    "Weather & health": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天氣與健康"
           }
         }
       }

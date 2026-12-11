@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { HealthReport } from '~/composables/useAiReport'
+import { isThisMonthsReport, nextMonthStart, type HealthReport } from '~/composables/useAiReport'
 
-// AI 健康分析（Phase 3）：讀最新快取，按鈕觸發產生。
+// AI 健康分析：顯示最新一份報告；每月可產生一份月報（伺服器把關，這裡只是顯示狀態）。
 const { fetchLatest, generate } = useAiReport()
 const user = useSupabaseUser()
 const { t, localeProperties } = useI18n()
@@ -10,11 +10,18 @@ const { data: latest, refresh } = await useAsyncData('ai-report', () => fetchLat
 
 const generating = ref(false)
 const errorMsg = ref('')
-const insufficient = ref(false)
+const insufficient = ref<{ have: number; need: number } | null>(null)
 
 // 目前顯示用的報告（讀快取的 detail_json，或剛產生的）
 const report = computed<HealthReport | null>(() => (latest.value?.detail_json as unknown as HealthReport) ?? null)
 const generatedAt = computed(() => latest.value?.generated_at ?? null)
+const usedThisMonth = computed(() => isThisMonthsReport(latest.value ?? null))
+const nextDate = computed(() => nextMonthStart().toLocaleDateString(localeProperties.value.language, { month: 'long', day: 'numeric' }))
+
+function fmtDate(d: string) {
+  // period_start/end 是當地日期 YYYY-MM-DD；補上中午避免被當成 UTC 午夜而跑到前一天
+  return new Date(`${d}T12:00:00`).toLocaleDateString(localeProperties.value.language, { month: 'short', day: 'numeric' })
+}
 
 function fmtTime(iso: string) {
   return new Date(iso).toLocaleString(localeProperties.value.language, {
@@ -24,12 +31,12 @@ function fmtTime(iso: string) {
 
 async function onGenerate() {
   errorMsg.value = ''
-  insufficient.value = false
+  insufficient.value = null
   generating.value = true
   try {
     const res = await generate()
     if (res.status === 'insufficient') {
-      insufficient.value = true
+      insufficient.value = { have: res.daysWithData, need: res.needDays }
     } else {
       await refresh()
     }
@@ -47,23 +54,29 @@ async function onGenerate() {
       <div>
         <p class="eyebrow text-clay">AI Insights</p>
         <h1 class="mt-2 font-serif text-3xl font-semibold text-ink">{{ $t('pages.analysis.title') }}</h1>
-        <p v-if="generatedAt" class="mt-2 text-sm text-muted">{{ $t('pages.analysis.updatedAt', { time: fmtTime(generatedAt) }) }}</p>
+        <p v-if="latest" class="mt-2 text-sm text-muted">
+          {{ $t('pages.analysis.period', { start: fmtDate(latest.period_start), end: fmtDate(latest.period_end) }) }}
+          · {{ $t('pages.analysis.updatedAt', { time: fmtTime(generatedAt!) }) }}
+        </p>
+        <p v-if="usedThisMonth" class="mt-1 text-sm text-ai">{{ $t('pages.analysis.nextAvailable', { date: nextDate }) }}</p>
       </div>
       <button
-        v-if="report"
-        class="mt-1 flex shrink-0 items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-sm text-muted shadow-card ring-1 ring-ink/5 active:scale-95 disabled:opacity-50"
+        v-if="report && !usedThisMonth"
+        class="mt-1 flex shrink-0 items-center gap-1.5 rounded-full bg-ai px-3.5 py-2 text-sm text-white shadow-card active:scale-95 disabled:opacity-50"
         :disabled="generating"
         @click="onGenerate"
       >
-        <Icon name="lucide:refresh-cw" :class="generating ? 'animate-spin' : ''" />
-        {{ generating ? $t('pages.analysis.analyzing') : $t('pages.analysis.regenerate') }}
+        <Icon name="lucide:sparkles" :class="generating ? 'animate-pulse' : ''" />
+        {{ generating ? $t('pages.analysis.analyzing') : $t('pages.analysis.newMonth') }}
       </button>
     </header>
 
     <!-- 資料不足 -->
     <div v-if="insufficient" class="card mt-6 p-5 text-center">
       <Icon name="lucide:calendar-clock" class="text-4xl text-muted opacity-60" />
-      <p class="mt-3 whitespace-pre-line text-sm text-muted">{{ $t('pages.analysis.insufficient') }}</p>
+      <p class="mt-3 whitespace-pre-line text-sm text-muted">
+        {{ $t('pages.analysis.insufficient', { need: insufficient.need, have: insufficient.have, left: insufficient.need - insufficient.have }) }}
+      </p>
     </div>
 
     <!-- 尚無報告 -->
@@ -130,6 +143,7 @@ async function onGenerate() {
       <p class="px-1 pt-1 text-center text-xs text-muted">
         {{ $t('pages.analysis.disclaimer') }}
       </p>
+      <p class="px-1 text-center text-xs text-muted">{{ $t('pages.analysis.onePerMonth') }}</p>
     </div>
 
     <p v-if="errorMsg" class="mt-4 rounded-xl bg-alert-bg px-4 py-3 text-center text-sm text-alert">

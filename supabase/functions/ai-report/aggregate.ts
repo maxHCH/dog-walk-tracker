@@ -1,6 +1,8 @@
-// 近 7 天資料的彙整邏輯（純函式，不碰網路也不碰 DB）。
+// 分析區間（近 30 天）資料的彙整邏輯（純函式，不碰網路也不碰 DB）。
 // 從原本的 server/api/ai-report.post.ts 原封搬過來，只是抽成獨立檔案，
 // 方便單獨閱讀與日後測試。丟給 Claude 的 payload 就是這裡組出來的。
+
+import { localDate } from './period.ts'
 
 // 注意：這裡的 row 型別是就近定義的精簡版，不是 app/types/database.ts。
 // Edge Function 跑在 Deno，吃不到 Nuxt 的 `~` 路徑別名，所以兩邊各自定義。
@@ -59,13 +61,6 @@ function mostCommon(arr: string[]): string | undefined {
   return [...count.entries()].sort((a, b) => b[1] - a[1])[0][0]
 }
 
-/** ISO 時間 → 當地日期字串 YYYY-MM-DD */
-export function localDate(iso: string): string {
-  const d = new Date(iso)
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${m}-${day}`
-}
 
 const isAbnormal = (p: { consistency: string; color: string }) =>
   p.consistency !== 'normal' || p.color !== 'brown'
@@ -74,10 +69,10 @@ const isCritical = (p: { color: string }) => p.color === 'black' || p.color === 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 /** 有記錄的天數（散步或便便任一即算），用來判斷資料是否足夠分析 */
-export function countDaysWithData(walks: WalkRow[], poops: PoopRow[]): number {
+export function countDaysWithData(walks: WalkRow[], poops: PoopRow[], tz: string): number {
   return new Set([
-    ...walks.map((w) => localDate(w.started_at)),
-    ...poops.map((p) => localDate(p.logged_at)),
+    ...walks.map((w) => localDate(w.started_at, tz)),
+    ...poops.map((p) => localDate(p.logged_at, tz)),
   ]).size
 }
 
@@ -88,8 +83,10 @@ export function buildPayload(opts: {
   dog: DogRow | null
   periodStart: string
   periodEnd: string
+  days: number
+  tz: string
 }) {
-  const { walks, poops, dog, periodStart, periodEnd } = opts
+  const { walks, poops, dog, periodStart, periodEnd, days, tz } = opts
 
   type DayAgg = {
     walks: number; durationMin: number; poops: number; abnormalPoops: number
@@ -105,7 +102,7 @@ export function buildPayload(opts: {
     return d
   }
   for (const w of walks) {
-    const d = ensure(localDate(w.started_at))
+    const d = ensure(localDate(w.started_at, tz))
     d.walks++
     d.durationMin += Math.round((w.duration_sec ?? 0) / 60)
     const wx = w.weather_json
@@ -116,7 +113,7 @@ export function buildPayload(opts: {
     if (w.energy) d.energies.push(ENERGY_LABEL[w.energy] ?? w.energy)
   }
   for (const p of poops) {
-    const d = ensure(localDate(p.logged_at))
+    const d = ensure(localDate(p.logged_at, tz))
     d.poops++
     if (isAbnormal(p)) d.abnormalPoops++
   }
@@ -168,7 +165,7 @@ export function buildPayload(opts: {
       gender: dog?.gender === 'male' ? 'male' : dog?.gender === 'female' ? 'female' : 'unknown',
       ageYears: dog?.birth_year ? new Date().getFullYear() - dog.birth_year : null,
     },
-    period: { start: periodStart, end: periodEnd, days: 7 },
+    period: { start: periodStart, end: periodEnd, days },
     totals: {
       walks: walks.length,
       totalDurationMin: walks.reduce((s, w) => s + Math.round((w.duration_sec ?? 0) / 60), 0),
@@ -192,7 +189,7 @@ export function buildPayload(opts: {
       .slice()
       .sort((a, b) => a.logged_at.localeCompare(b.logged_at))
       .map((p) => ({
-        date: localDate(p.logged_at),
+        date: localDate(p.logged_at, tz),
         consistency: CONSISTENCY_LABEL[p.consistency] ?? p.consistency,
         color: COLOR_LABEL[p.color] ?? p.color,
         abnormal: isAbnormal(p),

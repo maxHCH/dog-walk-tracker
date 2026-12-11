@@ -1,7 +1,7 @@
 import type { AiReport, Database } from '~/types/database'
 import { unitSystem } from '~/utils/units'
 
-// AI 健康週報（Phase 3）client 端：讀最新一份快取 + 觸發產生。
+// AI 健康月報 client 端：讀最新一份快取 + 觸發產生。每月一份，由伺服器把關（見 ai-report/entitlement.ts）。
 // 實際分析在 Supabase Edge Function `ai-report`（API key 只存在 Supabase secrets）。
 
 export interface HealthReport {
@@ -13,11 +13,25 @@ export interface HealthReport {
   suggestions: string[]
   anomaly: boolean
   vet_recommended: boolean
+  /** 'monthly' = 月報（佔每月額度）；舊週報沒有此欄位 */
+  kind?: 'monthly'
 }
 
 export type GenerateResult =
   | { status: 'ok'; generatedAt: string; report: HealthReport }
-  | { status: 'insufficient'; daysWithData: number; recordCount: number }
+  | { status: 'insufficient'; daysWithData: number; recordCount: number; needDays: number }
+
+/** 這份報告是不是這個月（當地時間）產生的月報：是的話這個月的額度已用掉 */
+export function isThisMonthsReport(report: { generated_at: string; detail_json: unknown } | null, now = new Date()): boolean {
+  if (!report || (report.detail_json as HealthReport | null)?.kind !== 'monthly') return false
+  const at = new Date(report.generated_at)
+  return at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth()
+}
+
+/** 下個月 1 號（當地時間） */
+export function nextMonthStart(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth() + 1, 1)
+}
 
 /**
  * 取出 Edge Function 的錯誤訊息。
@@ -62,7 +76,8 @@ export function useAiReport() {
     // 報告語言跟介面語言一致；距離單位依使用者地區（英里 / 公里）
     const { data, error } = await supabase.functions.invoke<GenerateResult>('ai-report', {
       method: 'POST',
-      body: { lang: $i18n.locale.value, units: unitSystem() },
+      // tz：伺服器用使用者所在時區算「哪一天」與「這個月」
+      body: { lang: $i18n.locale.value, units: unitSystem(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
     })
     if (error) throw new Error(await readFunctionError(error, $i18n.t('errors.generateFailed')))
     if (!data) throw new Error($i18n.t('errors.generateFailed'))

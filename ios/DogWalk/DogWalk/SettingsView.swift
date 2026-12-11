@@ -45,7 +45,7 @@ struct SettingsView: View {
             Button("Delete Account and All Data", role: .destructive) { Task { await deleteAccount() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("All walks, poop logs, dog info, and AI weekly reports will be permanently deleted from the cloud and this phone. This can’t be undone.")
+            Text("All walks, poop logs, dog info, and AI monthly reports will be permanently deleted from the cloud and this phone. This can’t be undone.")
         }
     }
 
@@ -96,7 +96,7 @@ struct SettingsView: View {
             Text("Dog Info")
         } footer: {
             Text(store.dog.loaded
-                 ? String(localized: "Your dog’s name appears on every walk and in AI weekly reports. Saving requires an internet connection.")
+                 ? String(localized: "Your dog’s name appears on every walk and in AI monthly reports. Saving requires an internet connection.")
                  : String(localized: "An internet connection is needed to load and edit your dog’s info."))
         }
     }

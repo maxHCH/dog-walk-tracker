@@ -22,14 +22,14 @@ docs/adr/   架構決策紀錄
 
 > Vercel 部署的 Root Directory 需設為 `web`。
 
-## AI 健康週報（Phase 3）
+## AI 健康月報
 
-- **on-demand**：使用者按鈕觸發 Supabase Edge Function `ai-report`（`functions.invoke`），結果快取於 `ai_reports`，前端讀最新一份；可「重新產生」。
+- **on-demand**：使用者按鈕觸發 Supabase Edge Function `ai-report`（`functions.invoke`），分析近 30 天，結果存於 `ai_reports`，網頁與 iOS 都讀最新一份。
+- **每月一份**：依使用者時區每月 1 號重置（`entitlement.ts`，只算 `detail_json.kind = 'monthly'`）；近 30 天少於 7 天有紀錄時不分析、不扣次數。
 - **API key 不外洩**：`ANTHROPIC_API_KEY` 只存在 Supabase secrets，不在 repo、也不在 client bundle。
 - **模型**：`ANTHROPIC_MODEL`（預設 `claude-sonnet-5`；可設為 `claude-opus-5` 提升分析深度）。
-- **訂閱把關**：`entitlement.ts` 在呼叫 Claude 前檢查訂閱與配額，預設關閉（`AI_PAYWALL_ENABLED` 未設 = 全放行）。
+- **訂閱**（預設關閉）：`AI_PAYWALL_ENABLED=true` 時，訂閱用戶改走每 7 天 4 份的配額。
 - **結構化輸出**：用 forced tool use（相容 SDK 0.39）取得 summary／便便評估／活動評估／建議／異常／就醫旗標。
-- **資料不足保護**：少於 2 天或記錄 < 3 筆時不分析，提示「多記幾天再來」，不亂掰。
 - 不需新 migration（`ai_reports` 表已在 `001_init.sql`）。
 
 ## Supabase Edge Function
@@ -41,9 +41,10 @@ AI 分析跑在 Supabase Edge Function（Deno），不是 Nuxt server。這樣�
 supabase/functions/
   _shared/cors.ts          CORS 標頭與 JSON 回應
   ai-report/
-    index.ts               HTTP handler：驗身分 → 把關 → 撈資料 → 問 Claude → 寫入
-    aggregate.ts           近 7 天資料彙整（純函式）
-    entitlement.ts         訂閱／配額把關（預設關閉）
+    index.ts               HTTP handler：驗身分 → 每月配額 → 撈近 30 天資料 → 問 Claude → 寫入
+    aggregate.ts           資料彙整（純函式）
+    period.ts              依使用者時區計算日期、分析區間與每月配額（純函式，有測試）
+    entitlement.ts         每月配額；訂閱（預設關閉）
   delete-account/
     index.ts               刪除帳號（App Store 指南 5.1.1(v)）：驗身分後以 service role
                            刪除本人帳號，各表資料由 ON DELETE CASCADE 一併清除

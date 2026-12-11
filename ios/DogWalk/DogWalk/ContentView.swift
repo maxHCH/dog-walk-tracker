@@ -7,7 +7,7 @@ struct ContentView: View {
     @Environment(WalkStore.self) private var store
     @State private var tab = Tab.walk
 
-    private enum Tab { case walk, history, settings }
+    private enum Tab { case walk, history, insights, settings }
 
     var body: some View {
         Group {
@@ -24,6 +24,9 @@ struct ContentView: View {
                     HistoryView(userID: userID)
                         .tabItem { Label("History", systemImage: "calendar") }
                         .tag(Tab.history)
+                    InsightsView()
+                        .tabItem { Label("Insights", systemImage: "sparkles") }
+                        .tag(Tab.insights)
                     SettingsView(userID: userID)
                         .tabItem { Label("Settings", systemImage: "gearshape") }
                         .tag(Tab.settings)
