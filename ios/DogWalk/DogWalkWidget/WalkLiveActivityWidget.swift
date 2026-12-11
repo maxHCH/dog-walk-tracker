@@ -94,9 +94,3 @@ private struct ElapsedTimer: View {
             .monospacedDigit()
     }
 }
-
-private extension Color {
-    // 深色底（動態島的黑、鎖定畫面的深綠）上，App 的深綠、深棕看不清楚，改用亮一點的同色系
-    static let walkOnDark = Color(hex: 0x5DCAA5)
-    static let poopOnDark = Color(hex: 0xE8A84C)
-}

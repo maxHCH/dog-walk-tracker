@@ -2113,6 +2113,46 @@
           }
         }
       }
+    },
+    "Card": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡片"
+          }
+        }
+      }
+    },
+    "Transparent": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明貼圖"
+          }
+        }
+      }
+    },
+    "Style": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "樣式"
+          }
+        }
+      }
+    },
+    "Save or copy it, then add it as a sticker on your photo in Instagram Stories.": {
+      "localizations": {
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存或拷貝後，到 IG 限時動態把它當貼圖疊在照片上。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

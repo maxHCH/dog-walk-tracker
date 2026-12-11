@@ -27,4 +27,8 @@ extension Color {
     static let ink = Color(hex: 0x262217)
     static let muted = Color(hex: 0x7A6F5B)
     static let clay = Color(hex: 0x9E6B2F)
+
+    // 深色底（動態島、鎖定畫面、透明分享貼圖疊在照片上）時，深綠、深棕看不清楚，改用亮一點的同色系
+    static let walkOnDark = Color(hex: 0x5DCAA5)
+    static let poopOnDark = Color(hex: 0xE8A84C)
 }
