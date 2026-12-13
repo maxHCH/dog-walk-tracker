@@ -15,12 +15,15 @@ struct HistoryView: View {
     /// 已結束的散步（進行中的在散步分頁，不列入歷史）
     @Query private var walks: [Walk]
     @Query private var poops: [Poop]
+    @Query private var journals: [JournalEntry]
 
     /// 導覽路徑。自己持有才能在詳情頁刪除時把它退回列表
     @State private var path: [Walk] = []
     /// 等待確認刪除的散步
     @State private var walkToDelete: Walk?
     @State private var showingRecap = false
+    @State private var addingJournal = false
+    @State private var openJournal: JournalEntry?
 
     /// 12 月看今年、1 月看去年；那一年有散步才顯示入口
     private var recapYear: Int? {
@@ -39,6 +42,10 @@ struct HistoryView: View {
             filter: #Predicate<Poop> { $0.userID == userID },
             sort: \.loggedAt, order: .reverse
         )
+        _journals = Query(
+            filter: #Predicate<JournalEntry> { $0.userID == userID },
+            sort: \.loggedAt, order: .reverse
+        )
     }
 
     var body: some View {
@@ -52,6 +59,23 @@ struct HistoryView: View {
                 }
             }
             .navigationTitle("History")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { addingJournal = true } label: {
+                        Image(systemName: "square.and.pencil")
+                    }
+                    .tint(Color.walk)
+                    .accessibilityLabel("Add daily note")
+                }
+            }
+            .sheet(isPresented: $addingJournal) {
+                JournalSheet { note, photos, loggedAt in
+                    store.addJournal(userID: userID, note: note, photos: photos, loggedAt: loggedAt, in: context)
+                }
+            }
+            .sheet(item: $openJournal) { entry in
+                JournalDetailView(entry: entry)
+            }
             .navigationDestination(for: Walk.self) { walk in
                 WalkDetailView(walk: walk) { delete(walk) }
             }
@@ -87,6 +111,7 @@ struct HistoryView: View {
         var walks: [Walk] = []
         /// 不屬於任何已結束散步的便便（單獨記錄的）
         var strayPoops: [Poop] = []
+        var journals: [JournalEntry] = []
         var id: Date { day }
 
         var allPoops: [Poop] { walks.flatMap(\.poops) + strayPoops }
@@ -105,6 +130,10 @@ struct HistoryView: View {
         for poop in poops where poop.walk == nil {
             let day = calendar.startOfDay(for: poop.loggedAt)
             groups[day, default: DayGroup(day: day)].strayPoops.append(poop)
+        }
+        for entry in journals {
+            let day = calendar.startOfDay(for: entry.loggedAt)
+            groups[day, default: DayGroup(day: day)].journals.append(entry)
         }
         return groups.values.sorted { $0.day > $1.day }
     }
@@ -127,6 +156,15 @@ struct HistoryView: View {
                 ForEach(days) { group in
                     VStack(alignment: .leading, spacing: 10) {
                         dayHeader(group)
+                        ForEach(group.journals) { entry in
+                            Button { openJournal = entry } label: { JournalCard(entry: entry) }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button(role: .destructive) { store.deleteJournal(entry, in: context) } label: {
+                                        Label("Delete note", systemImage: "trash")
+                                    }
+                                }
+                        }
                         ForEach(group.walks) { walk in
                             NavigationLink(value: walk) { WalkCard(walk: walk) }
                                 .buttonStyle(.plain)
@@ -137,11 +175,21 @@ struct HistoryView: View {
                                 }
                         }
                         ForEach(group.strayPoops) { poop in
-                            HStack {
-                                PoopPill(poop: poop)
-                                Spacer()
-                                Text(poop.loggedAt, format: .dateTime.hour().minute())
-                                    .font(.caption).foregroundStyle(Color.muted)
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    PoopPill(poop: poop)
+                                    Spacer()
+                                    Text(poop.loggedAt, format: .dateTime.hour().minute())
+                                        .font(.caption).foregroundStyle(Color.muted)
+                                }
+                                if !poop.photos.isEmpty {
+                                    SavedPhotoRow(
+                                        photos: poop.photos,
+                                        editable: true,
+                                        onAdd: { store.addPhotos($0, to: .poop(poop), userID: poop.userID, in: context) },
+                                        onDelete: { store.deletePhoto($0, in: context) }
+                                    )
+                                }
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
@@ -273,6 +321,10 @@ private struct WalkCard: View {
 struct WalkMetaRow: View {
     let walk: Walk
 
+    private var photoCount: Int {
+        walk.photos.count + walk.poops.reduce(0) { $0 + $1.photos.count }
+    }
+
     var body: some View {
         // ViewThatFits：一行放不下時改成兩行，不會被截斷
         ViewThatFits(in: .horizontal) {
@@ -299,6 +351,9 @@ struct WalkMetaRow: View {
         if let energy = walk.energy {
             Label(energy.label, systemImage: energy.symbol)
                 .foregroundStyle(energy.isAbnormal ? Color.alertRed : Color.muted)
+        }
+        if photoCount > 0 {
+            Label("\(photoCount)", systemImage: "photo")
         }
     }
 }

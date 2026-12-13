@@ -154,6 +154,69 @@ export interface Database {
         }
         Relationships: []
       }
+      journal_entries: {
+        Row: {
+          id: string
+          user_id: string
+          logged_at: string
+          note: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          logged_at?: string
+          note?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          logged_at?: string
+          note?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      photos: {
+        Row: {
+          id: string
+          user_id: string
+          walk_id: string | null
+          poop_id: string | null
+          journal_id: string | null
+          storage_path: string
+          taken_at: string
+          width: number | null
+          height: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          walk_id?: string | null
+          poop_id?: string | null
+          journal_id?: string | null
+          storage_path: string
+          taken_at?: string
+          width?: number | null
+          height?: number | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          walk_id?: string | null
+          poop_id?: string | null
+          journal_id?: string | null
+          storage_path?: string
+          taken_at?: string
+          width?: number | null
+          height?: number | null
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: { [_ in never]: never }
     Functions: { [_ in never]: never }
@@ -167,3 +230,5 @@ export type Dog = Database['public']['Tables']['dogs']['Row']
 export type WalkSession = Database['public']['Tables']['walk_sessions']['Row']
 export type PoopLog = Database['public']['Tables']['poop_logs']['Row']
 export type AiReport = Database['public']['Tables']['ai_reports']['Row']
+export type JournalEntry = Database['public']['Tables']['journal_entries']['Row']
+export type PhotoRow = Database['public']['Tables']['photos']['Row']

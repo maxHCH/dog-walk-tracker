@@ -8,8 +8,9 @@
 //
 // 資料清除不用另外寫：walk_sessions / poop_logs / ai_reports / dogs / subscriptions
 // 的 user_id 都設了 references auth.users ON DELETE CASCADE，刪掉帳號就會一起清掉。
+// 唯一例外是 Storage 的照片檔：它不在資料表裡，要先把 photos/{user_id}/ 整個清掉。
 
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders, fail, json } from '../_shared/cors.ts'
 
 Deno.serve(async (req) => {
@@ -35,6 +36,12 @@ Deno.serve(async (req) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     { auth: { persistSession: false, autoRefreshToken: false } },
   )
+  const photoErr = await removeUserPhotos(admin, user.id)
+  if (photoErr) {
+    console.error('[delete-account] remove photos failed', user.id, photoErr)
+    return fail('刪除帳號失敗，請稍後再試', 500)
+  }
+
   const { error: deleteErr } = await admin.auth.admin.deleteUser(user.id)
   if (deleteErr) {
     console.error('[delete-account] deleteUser failed', user.id, deleteErr.message)
@@ -43,3 +50,19 @@ Deno.serve(async (req) => {
 
   return json({ ok: true })
 })
+
+/** 刪掉 photos bucket 裡這個使用者的所有檔案。list 一次最多回 1000 筆，所以分批刪到清空為止。 */
+async function removeUserPhotos(
+  admin: SupabaseClient,
+  userId: string,
+): Promise<string | null> {
+  const bucket = admin.storage.from('photos')
+  for (let round = 0; round < 100; round++) {
+    const { data, error } = await bucket.list(userId, { limit: 1000 })
+    if (error) return error.message
+    if (!data || data.length === 0) return null
+    const { error: removeErr } = await bucket.remove(data.map((f) => `${userId}/${f.name}`))
+    if (removeErr) return removeErr.message
+  }
+  return 'too many photos to remove'
+}

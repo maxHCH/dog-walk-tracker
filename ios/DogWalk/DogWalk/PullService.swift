@@ -29,7 +29,10 @@ final class PullService {
         do {
             let remoteWalks: [RemoteWalk] = try await fetchAll("walk_sessions", orderBy: "started_at", userID: userID)
             let remotePoops: [RemotePoop] = try await fetchAll("poop_logs", orderBy: "logged_at", userID: userID)
+            let remoteJournals: [RemoteJournal] = try await fetchAll("journal_entries", orderBy: "logged_at", userID: userID)
+            let remotePhotos: [RemotePhoto] = try await fetchAll("photos", orderBy: "taken_at", userID: userID)
             try merge(remoteWalks, remotePoops, userID: userID, in: context)
+            try mergeJournals(remoteJournals, photos: remotePhotos, userID: userID, in: context)
             lastErrorMessage = nil
         } catch {
             lastErrorMessage = error.localizedDescription
@@ -87,6 +90,60 @@ final class PullService {
             let poop = remote.makePoop(userID: userID, walk: remote.sessionID.flatMap { walksByID[$0] })
             poop.syncedAt = now
             context.insert(poop)
+        }
+        if context.hasChanges { try context.save() }
+    }
+
+    /// 日記與照片：同樣只補本機沒有的。照片只建資料，檔案等第一次顯示時才下載（PhotoThumb）。
+    /// 一定要在 merge 之後跑，照片才找得到剛下載的散步和便便。
+    private func mergeJournals(
+        _ remoteJournals: [RemoteJournal], photos remotePhotos: [RemotePhoto],
+        userID: UUID, in context: ModelContext
+    ) throws {
+        let removals = try context.fetch(FetchDescriptor<PendingRemoval>(predicate: #Predicate { $0.userID == userID }))
+        let removedIDs = Set(removals.map(\.recordID))
+        let deletedWalkIDs = Set(
+            try context.fetch(FetchDescriptor<PendingDeletion>(predicate: #Predicate { $0.userID == userID }))
+                .map(\.walkID)
+        )
+
+        let localJournals = try context.fetch(FetchDescriptor<JournalEntry>(predicate: #Predicate { $0.userID == userID }))
+        var journalsByID = Dictionary(localJournals.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let now = Date()
+        for remote in remoteJournals where journalsByID[remote.id] == nil && !removedIDs.contains(remote.id) {
+            let entry = JournalEntry(userID: userID, note: remote.note, loggedAt: remote.loggedAt)
+            entry.id = remote.id
+            entry.syncedAt = now
+            context.insert(entry)
+            journalsByID[entry.id] = entry
+        }
+
+        let localPhotoIDs = Set(
+            try context.fetch(FetchDescriptor<Photo>(predicate: #Predicate { $0.userID == userID })).map(\.id)
+        )
+        let walksByID = Dictionary(
+            try context.fetch(FetchDescriptor<Walk>(predicate: #Predicate { $0.userID == userID })).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let poopsByID = Dictionary(
+            try context.fetch(FetchDescriptor<Poop>(predicate: #Predicate { $0.userID == userID })).map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for remote in remotePhotos where !localPhotoIDs.contains(remote.id) && !removedIDs.contains(remote.id) {
+            if let walkID = remote.walkID, deletedWalkIDs.contains(walkID) { continue }
+            // 掛的紀錄本機沒有（例如進行中的散步沒下載）就先略過，下次再補
+            let walk = remote.walkID.flatMap { walksByID[$0] }
+            let poop = remote.poopID.flatMap { poopsByID[$0] }
+            let journal = remote.journalID.flatMap { journalsByID[$0] }
+            guard walk != nil || poop != nil || journal != nil else { continue }
+
+            let photo = Photo(remoteID: remote.id, userID: userID, takenAt: remote.takenAt,
+                              width: remote.width ?? 0, height: remote.height ?? 0)
+            photo.syncedAt = now
+            context.insert(photo)
+            photo.walk = walk
+            photo.poop = poop
+            photo.journal = journal
         }
         if context.hasChanges { try context.save() }
     }
@@ -179,5 +236,36 @@ nonisolated private struct RemotePoop: Decodable, Sendable {
                         loggedAt: loggedAt, walk: walk)
         poop.id = id
         return poop
+    }
+}
+
+nonisolated private struct RemoteJournal: Decodable, Sendable {
+    let id: UUID
+    let loggedAt: Date
+    let note: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case loggedAt = "logged_at"
+        case note
+    }
+}
+
+nonisolated private struct RemotePhoto: Decodable, Sendable {
+    let id: UUID
+    let walkID: UUID?
+    let poopID: UUID?
+    let journalID: UUID?
+    let takenAt: Date
+    let width: Int?
+    let height: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case walkID = "walk_id"
+        case poopID = "poop_id"
+        case journalID = "journal_id"
+        case takenAt = "taken_at"
+        case width, height
     }
 }

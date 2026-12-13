@@ -77,7 +77,8 @@
       "consistencyDist": "Consistency",
       "colorDist": "Color",
       "poopCount": "{n} poop | {n} poops",
-      "empty": "No history yet.\nYour first walk will show up here."
+      "empty": "No history yet.\nYour first walk will show up here.",
+      "journal": "Daily note"
     },
     "confirm": {
       "linkExpired": "This sign-in link has expired or was already used. Please request a new one.",

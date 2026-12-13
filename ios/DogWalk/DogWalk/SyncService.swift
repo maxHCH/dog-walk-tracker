@@ -64,10 +64,13 @@ final class SyncService {
             do {
                 // 刪除先推：已刪的散步本機已經不在，不會跟下面的 upsert 互相干擾
                 try await pushDeletions(userID: userID, in: context)
+                try await pushRemovals(userID: userID, in: context)
                 // 順序不能反：poop_logs.session_id 有 FK 指向 walk_sessions，
-                // 便便先推會因為找不到對應的散步而失敗。
+                // 便便先推會因為找不到對應的散步而失敗。照片同理，要等它掛的紀錄都上去了。
                 try await pushWalks(userID: userID, in: context)
                 try await pushPoops(userID: userID, in: context)
+                try await pushJournals(userID: userID, in: context)
+                try await pushPhotos(userID: userID, in: context)
                 lastErrorMessage = nil
             } catch {
                 // 失敗（多半是離線）就不再重跑，交給網路恢復等觸發點
@@ -88,7 +91,16 @@ final class SyncService {
         let deletions = (try? context.fetchCount(
             FetchDescriptor<PendingDeletion>(predicate: #Predicate { $0.userID == userID })
         )) ?? 0
-        pendingCount = walks + poops + deletions
+        let journals = (try? context.fetchCount(
+            FetchDescriptor<JournalEntry>(predicate: #Predicate { $0.syncedAt == nil && $0.userID == userID })
+        )) ?? 0
+        let photos = (try? context.fetchCount(
+            FetchDescriptor<Photo>(predicate: #Predicate { $0.syncedAt == nil && $0.userID == userID })
+        )) ?? 0
+        let removals = (try? context.fetchCount(
+            FetchDescriptor<PendingRemoval>(predicate: #Predicate { $0.userID == userID })
+        )) ?? 0
+        pendingCount = walks + poops + deletions + journals + photos + removals
     }
 
     // MARK: - 實作
@@ -108,6 +120,76 @@ final class SyncService {
 
         for deletion in pending { context.delete(deletion) }
         try context.save()
+    }
+
+    /// 日記與單張照片的刪除。照片要刪 Storage 檔案和資料列；日記只刪資料列（照片列由 FK cascade 清掉）。
+    private func pushRemovals(userID: UUID, in context: ModelContext) async throws {
+        let pending = try context.fetch(
+            FetchDescriptor<PendingRemoval>(predicate: #Predicate { $0.userID == userID })
+        )
+        guard !pending.isEmpty else { return }
+
+        let photoIDs = pending.filter { $0.kind == "photo" }.map(\.recordID)
+        let journalIDs = pending.filter { $0.kind == "journal" }.map(\.recordID)
+        if !photoIDs.isEmpty {
+            // 檔案不存在（還沒上傳過就刪了）不會報錯
+            try await supabase.storage.from("photos")
+                .remove(paths: photoIDs.map { Photo.storagePath(userID: userID, id: $0) })
+            try await supabase.from("photos").delete(returning: .minimal)
+                .in("id", values: photoIDs.map(\.uuidString)).execute()
+        }
+        if !journalIDs.isEmpty {
+            try await supabase.from("journal_entries").delete(returning: .minimal)
+                .in("id", values: journalIDs.map(\.uuidString)).execute()
+        }
+
+        for removal in pending { context.delete(removal) }
+        try context.save()
+    }
+
+    private func pushJournals(userID: UUID, in context: ModelContext) async throws {
+        let pending = try context.fetch(
+            FetchDescriptor<JournalEntry>(predicate: #Predicate { $0.syncedAt == nil && $0.userID == userID })
+        )
+        guard !pending.isEmpty else { return }
+
+        let rows = pending.map(JournalRow.init)
+        try await supabase
+            .from("journal_entries")
+            .upsert(rows, onConflict: "id", returning: .minimal)
+            .execute()
+
+        let now = Date()
+        for (entry, sent) in zip(pending, rows) where !entry.isDeleted && entry.modelContext != nil && JournalRow(entry) == sent {
+            entry.syncedAt = now
+        }
+        try context.save()
+    }
+
+    /// 照片一張一張傳：先傳檔案，再寫資料列。檔案用 upsert，中途斷線重傳也不會撞名。
+    private func pushPhotos(userID: UUID, in context: ModelContext) async throws {
+        let pending = try context.fetch(
+            FetchDescriptor<Photo>(
+                predicate: #Predicate { $0.syncedAt == nil && $0.userID == userID },
+                sortBy: [SortDescriptor(\.takenAt)]
+            )
+        )
+        for photo in pending {
+            // 上傳途中可能被刪掉；它的刪除會在下一輪推上去
+            guard !photo.isDeleted, photo.modelContext != nil,
+                  let data = photo.imageData, let row = PhotoRow(photo) else { continue }
+            try await supabase.storage.from("photos").upload(
+                photo.storagePath,
+                data: data,
+                options: FileOptions(contentType: "image/jpeg", upsert: true)
+            )
+            try await supabase.from("photos")
+                .upsert(row, onConflict: "id", returning: .minimal)
+                .execute()
+            guard !photo.isDeleted, photo.modelContext != nil else { continue }
+            photo.syncedAt = Date()
+            try context.save()
+        }
     }
 
     private func pushWalks(userID: UUID, in context: ModelContext) async throws {
@@ -238,5 +320,63 @@ private struct PoopRow: Encodable, Equatable {
         consistency = poop.consistency.rawValue
         color = poop.color.rawValue
         note = poop.note
+    }
+}
+
+private struct JournalRow: Encodable, Equatable {
+    let id: UUID
+    let userID: UUID
+    let loggedAt: Date
+    let note: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case userID = "user_id"
+        case loggedAt = "logged_at"
+        case note
+    }
+
+    init(_ entry: JournalEntry) {
+        id = entry.id
+        userID = entry.userID
+        loggedAt = entry.loggedAt
+        note = entry.note
+    }
+}
+
+private struct PhotoRow: Encodable {
+    let id: UUID
+    let userID: UUID
+    let walkID: UUID?
+    let poopID: UUID?
+    let journalID: UUID?
+    let storagePath: String
+    let takenAt: Date
+    let width: Int
+    let height: Int
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case userID = "user_id"
+        case walkID = "walk_id"
+        case poopID = "poop_id"
+        case journalID = "journal_id"
+        case storagePath = "storage_path"
+        case takenAt = "taken_at"
+        case width, height
+    }
+
+    /// 沒掛在任何紀錄上（理論上不會發生）就回 nil，資料庫的 photos_one_parent 也不會收
+    init?(_ photo: Photo) {
+        guard photo.walk != nil || photo.poop != nil || photo.journal != nil else { return nil }
+        id = photo.id
+        userID = photo.userID
+        walkID = photo.walk?.id
+        poopID = photo.poop?.id
+        journalID = photo.journal?.id
+        storagePath = photo.storagePath
+        takenAt = photo.takenAt
+        width = photo.width
+        height = photo.height
     }
 }

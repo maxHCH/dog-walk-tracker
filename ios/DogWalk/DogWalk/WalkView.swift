@@ -45,13 +45,14 @@ struct WalkView: View {
         }
         .safeAreaInset(edge: .top) { statusBar }
         .sheet(isPresented: $showPoopSheet) {
-            PoopSheet { consistency, color, note in
+            PoopSheet { consistency, color, note, photos in
                 guard let walk = activeWalk else { return }
                 store.logPoop(
                     userID: userID,
                     consistency: consistency,
                     color: color,
                     note: note,
+                    photos: photos,
                     on: walk,
                     in: context
                 )
@@ -69,8 +70,8 @@ struct WalkView: View {
                     detectedWeather: walk.weather,
                     weatherLoading: store.isFetchingWeather,
                     trim: endTrim
-                ) { note, energy, weather, trim in
-                    store.endWalk(walk, note: note, energy: energy, weather: weather, trim: trim, in: context)
+                ) { note, energy, weather, trim, photos in
+                    store.endWalk(walk, note: note, energy: energy, weather: weather, trim: trim, photos: photos, in: context)
                     endedWalk = walk
                 }
             }

@@ -77,7 +77,8 @@
       "consistencyDist": "形狀分布",
       "colorDist": "顏色分布",
       "poopCount": "{n} 次",
-      "empty": "還沒有歷史記錄\n完成第一次散步後就會出現在這裡"
+      "empty": "還沒有歷史記錄\n完成第一次散步後就會出現在這裡",
+      "journal": "今日狀況"
     },
     "confirm": {
       "linkExpired": "登入連結已失效或被使用過，請重新取得一封新的登入信。",

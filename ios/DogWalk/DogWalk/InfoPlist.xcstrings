@@ -19,6 +19,24 @@
         }
       }
     },
+    "NSCameraUsageDescription": {
+      "comment": "Privacy - Camera Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Take photos of your dog or their poop to keep with your records."
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍下狗狗或便便的照片，跟紀錄存在一起。"
+          }
+        }
+      }
+    },
     "NSLocationWhenInUseUsageDescription": {
       "comment": "Location permission prompt",
       "extractionState": "extracted_with_value",

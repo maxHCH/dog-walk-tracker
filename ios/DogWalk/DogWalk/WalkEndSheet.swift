@@ -10,13 +10,14 @@ struct WalkEndSheet: View {
     let weatherLoading: Bool
     /// 偵測到「其實早就回到家 / 停下來了」時的建議結束點，沒有就是 nil
     let trim: EndTrim?
-    let onConfirm: (_ note: String?, _ energy: EnergyLevel?, _ weather: Weather?, _ trim: EndTrim?) -> Void
+    let onConfirm: (_ note: String?, _ energy: EnergyLevel?, _ weather: Weather?, _ trim: EndTrim?, _ photos: [PreparedPhoto]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var status: WeatherStatus?
     @State private var tempText = ""
     @State private var energy: EnergyLevel?
     @State private var note = ""
+    @State private var photos: [PreparedPhoto] = []
     /// 讓 onAppear 只帶入一次偵測值，之後以使用者的選擇為準
     @State private var didPrefill = false
     /// 是否採用建議的結束時間。預設採用：晚了 10 分鐘以上才按結束，多半就是忘了
@@ -33,6 +34,7 @@ struct WalkEndSheet: View {
                         weatherSection
                         energySection
                         noteSection
+                        DraftPhotoRow(photos: $photos)
                     }
                     .padding(20)
                 }
@@ -160,7 +162,7 @@ struct WalkEndSheet: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14))
             }
             Button {
-                onConfirm(note.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty, energy, buildWeather(), appliedTrim)
+                onConfirm(note.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty, energy, buildWeather(), appliedTrim, photos)
                 dismiss()
             } label: {
                 Text("End Walk")

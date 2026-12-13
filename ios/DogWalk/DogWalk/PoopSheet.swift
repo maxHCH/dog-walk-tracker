@@ -3,12 +3,13 @@ import SwiftUI
 // 一鍵記錄便便。移植自 web/app/components/PoopForm.vue。
 // 戶外單手操作，所以按鈕做大、選項一眼看完、不需要捲動。
 struct PoopSheet: View {
-    let onSubmit: (Consistency, PoopColor, String?) -> Void
+    let onSubmit: (Consistency, PoopColor, String?, [PreparedPhoto]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var consistency: Consistency = .normal
     @State private var color: PoopColor = .brown
     @State private var note = ""
+    @State private var photos: [PreparedPhoto] = []
 
     var body: some View {
         NavigationStack {
@@ -34,10 +35,12 @@ struct PoopSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
 
+                    DraftPhotoRow(photos: $photos)
+
                     Spacer()
 
                     Button {
-                        onSubmit(consistency, color, note.nilIfEmpty)
+                        onSubmit(consistency, color, note.nilIfEmpty, photos)
                         dismiss()
                     } label: {
                         Text("Log")
@@ -103,5 +106,5 @@ struct PoopSheet: View {
 }
 
 #Preview {
-    PoopSheet { _, _, _ in }
+    PoopSheet { _, _, _, _ in }
 }

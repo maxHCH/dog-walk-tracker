@@ -47,6 +47,7 @@ final class WalkStore {
         energy: EnergyLevel?,
         weather: Weather?,
         trim: EndTrim? = nil,
+        photos: [PreparedPhoto] = [],
         in context: ModelContext
     ) {
         let endedAt = trim?.endedAt ?? Date()
@@ -67,6 +68,7 @@ final class WalkStore {
         walk.note = note?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         walk.energy = energy
         walk.weather = weather
+        attach(photos, to: .walk(walk), userID: walk.userID, in: context)
         // 內容變了就要重推一次。upsert 會更新同一個 id 的既有列。
         walk.syncedAt = nil
         save(context)
@@ -80,6 +82,7 @@ final class WalkStore {
         consistency: Consistency,
         color: PoopColor,
         note: String? = nil,
+        photos: [PreparedPhoto] = [],
         on walk: Walk?,
         in context: ModelContext
     ) -> Poop {
@@ -91,6 +94,7 @@ final class WalkStore {
             walk: walk
         )
         context.insert(poop)
+        attach(photos, to: .poop(poop), userID: userID, in: context)
         save(context)
         if let walk, walk.isActive {
             liveActivity.update(distanceM: location.distanceM, poopCount: walk.poops.count)
@@ -103,6 +107,10 @@ final class WalkStore {
     func deleteWalk(_ walk: Walk, in context: ModelContext) {
         guard !walk.isActive else { return }
         context.insert(PendingDeletion(walkID: walk.id, userID: walk.userID))
+        // 資料列由伺服器 FK cascade 清掉，但 Storage 的檔案要另外刪
+        for photo in walk.photos + walk.poops.flatMap(\.photos) {
+            context.insert(PendingRemoval(kind: "photo", recordID: photo.id, userID: photo.userID))
+        }
         // Walk.poops 設了 deleteRule: .cascade，便便會一起刪掉
         context.delete(walk)
         save(context)
@@ -118,11 +126,97 @@ final class WalkStore {
             try context.delete(model: Walk.self, where: #Predicate { $0.userID == userID })
             try context.delete(model: Poop.self, where: #Predicate { $0.userID == userID })
             try context.delete(model: PendingDeletion.self, where: #Predicate { $0.userID == userID })
+            try context.delete(model: JournalEntry.self, where: #Predicate { $0.userID == userID })
+            try context.delete(model: Photo.self, where: #Predicate { $0.userID == userID })
+            try context.delete(model: PendingRemoval.self, where: #Predicate { $0.userID == userID })
         } catch {
             assertionFailure("清除本機資料失敗：\(error)")
         }
         save(context)
         dog.clearCache(userID: userID)
+    }
+
+    // MARK: - 日記與照片
+
+    /// 新增一則日記（今日狀況）。文字和照片至少要有一個。
+    @discardableResult
+    func addJournal(
+        userID: UUID,
+        note: String?,
+        photos: [PreparedPhoto],
+        loggedAt: Date = Date(),
+        in context: ModelContext
+    ) -> JournalEntry {
+        let entry = JournalEntry(
+            userID: userID,
+            note: note?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
+            loggedAt: loggedAt
+        )
+        context.insert(entry)
+        attach(photos, to: .journal(entry), userID: userID, in: context)
+        save(context)
+        push(userID: userID, in: context)
+        return entry
+    }
+
+    /// 修改日記文字
+    func updateJournal(_ entry: JournalEntry, note: String?, in context: ModelContext) {
+        entry.note = note?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        entry.syncedAt = nil
+        save(context)
+        push(userID: entry.userID, in: context)
+    }
+
+    /// 刪除日記（連同照片）
+    func deleteJournal(_ entry: JournalEntry, in context: ModelContext) {
+        context.insert(PendingRemoval(kind: "journal", recordID: entry.id, userID: entry.userID))
+        for photo in entry.photos {
+            context.insert(PendingRemoval(kind: "photo", recordID: photo.id, userID: photo.userID))
+        }
+        context.delete(entry)
+        save(context)
+        push(userID: entry.userID, in: context)
+    }
+
+    /// 在既有紀錄上加照片（散步詳情、日記詳情）
+    func addPhotos(_ photos: [PreparedPhoto], to parent: PhotoParent, userID: UUID, in context: ModelContext) {
+        attach(photos, to: parent, userID: userID, in: context)
+        save(context)
+        push(userID: userID, in: context)
+    }
+
+    /// 刪除一張照片
+    func deletePhoto(_ photo: Photo, in context: ModelContext) {
+        let userID = photo.userID
+        context.insert(PendingRemoval(kind: "photo", recordID: photo.id, userID: userID))
+        context.delete(photo)
+        save(context)
+        push(userID: userID, in: context)
+    }
+
+    enum PhotoParent {
+        case walk(Walk), poop(Poop), journal(JournalEntry)
+    }
+
+    /// 把壓縮好的照片建成 Photo 掛到紀錄上（不存檔、不推送，由呼叫端統一做）
+    private func attach(_ photos: [PreparedPhoto], to parent: PhotoParent, userID: UUID, in context: ModelContext) {
+        let existing: Int
+        switch parent {
+        case .walk(let walk): existing = walk.photos.count
+        case .poop(let poop): existing = poop.photos.count
+        case .journal(let entry): existing = entry.photos.count
+        }
+        // 同一批的拍攝時間各差 1 毫秒，排序才穩定（照選取順序）
+        let base = Date()
+        for (index, prepared) in photos.prefix(max(0, maxPhotosPerRecord - existing)).enumerated() {
+            let photo = Photo(userID: userID, image: prepared, takenAt: base.addingTimeInterval(Double(index) / 1000))
+            context.insert(photo)
+            switch parent {
+            case .walk(let walk): photo.walk = walk
+            case .poop(let poop): photo.poop = poop
+            case .journal(let entry): photo.journal = entry
+            }
+        }
     }
 
     /// App 被滑掉後重開，但散步還在進行中時呼叫：讀回本機已存的路線與距離，接著記錄。

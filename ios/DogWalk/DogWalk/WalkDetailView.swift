@@ -14,6 +14,8 @@ struct WalkDetailView: View {
     // 掛在列表頁的話，列表被詳情頁蓋住時就不會顯示，要退回去才看得到
     @State private var confirmingDelete = false
     @State private var sharing = false
+    @Environment(\.modelContext) private var context
+    @Environment(WalkStore.self) private var store
 
     private var route: [[Double]] { decodeRoute(walk.routeData) }
     private var coordinates: [CLLocationCoordinate2D] {
@@ -38,6 +40,14 @@ struct WalkDetailView: View {
                         map
                     }
                     summary
+                    section("Photos", systemImage: "photo.on.rectangle") {
+                        SavedPhotoRow(
+                            photos: walk.photos,
+                            editable: true,
+                            onAdd: { store.addPhotos($0, to: .walk(walk), userID: walk.userID, in: context) },
+                            onDelete: { store.deletePhoto($0, in: context) }
+                        )
+                    }
                     if !walk.poops.isEmpty {
                         section("Poops", systemImage: "pawprint.fill") {
                             VStack(alignment: .leading, spacing: 8) {
@@ -50,6 +60,14 @@ struct WalkDetailView: View {
                                     }
                                     if let note = poop.note {
                                         Text(note).font(.caption).foregroundStyle(Color.muted)
+                                    }
+                                    if !poop.photos.isEmpty {
+                                        SavedPhotoRow(
+                                            photos: poop.photos,
+                                            editable: true,
+                                            onAdd: { store.addPhotos($0, to: .poop(poop), userID: poop.userID, in: context) },
+                                            onDelete: { store.deletePhoto($0, in: context) }
+                                        )
                                     }
                                 }
                             }

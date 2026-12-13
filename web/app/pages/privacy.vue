@@ -6,7 +6,7 @@
 // 內容要跟實際資料流一致：改了收集的資料或接了新服務，這頁也要跟著改。
 
 const CONTACT_EMAIL = 'contact@example.com' // TODO: 換成正式聯絡信箱
-const EFFECTIVE_DATE = { en: 'December 11, 2026', 'zh-Hant': '2026 年 12 月 11 日' }
+const EFFECTIVE_DATE = { en: 'December 13, 2026', 'zh-Hant': '2026 年 12 月 13 日' }
 
 const { locale, setLocale } = useI18n()
 const lang = computed(() => (locale.value === 'zh-Hant' ? 'zh-Hant' : 'en'))
@@ -26,6 +26,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
           'Dog profile: name, sex, and birth year, if you fill them in.',
           'Walks: start and end time, duration, distance, GPS route, weather at the start of the walk, energy level, and any notes you write.',
           'Poop logs: time, consistency, color, and optional notes.',
+          'Daily notes and photos you add to a walk, a poop log, or a daily note. Photos are resized and re-saved before upload, which removes embedded metadata such as the location where the photo was taken. They are stored privately and only you can see them while signed in. Photos are not sent to the AI.',
           'AI monthly reports that you choose to generate.',
         ],
       },
@@ -107,6 +108,7 @@ const content: Record<'en' | 'zh-Hant', { title: string; updated: string; intro:
           '狗狗資料：名字、性別、出生年，若你有填寫。',
           '散步：開始與結束時間、時長、距離、GPS 路線、出發時的天氣、精神狀態，以及你寫的備註。',
           '便便紀錄：時間、形狀、顏色與備註（選填）。',
+          '你加在散步、便便或今日狀況上的日記與照片。照片上傳前會縮小並重新存檔，因此會移除拍攝地點等內嵌資訊。照片以私有方式儲存，只有登入後的你看得到，也不會送給 AI。',
           '你主動產生的 AI 月報。',
         ],
       },

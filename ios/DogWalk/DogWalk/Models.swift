@@ -107,6 +107,9 @@ final class Walk {
     @Relationship(deleteRule: .cascade, inverse: \Poop.walk)
     var poops: [Poop] = []
 
+    @Relationship(deleteRule: .cascade, inverse: \Photo.walk)
+    var photos: [Photo] = []
+
     var isActive: Bool { endedAt == nil }
 
     /// 讀寫 weatherData 的便利介面（計算屬性不會被 SwiftData 存成欄位）
@@ -138,6 +141,9 @@ final class Poop {
     /// 可為 nil：便便也能在散步之外單獨記錄（對應 poop_logs.session_id 可為 null）
     var walk: Walk?
 
+    @Relationship(deleteRule: .cascade, inverse: \Photo.poop)
+    var photos: [Photo] = []
+
     var isAbnormal: Bool { consistency.isAbnormal || color.isAbnormal }
 
     init(
@@ -158,6 +164,79 @@ final class Poop {
     }
 }
 
+// MARK: - 日記
+
+/// 不依附散步的「今日狀況」：沒出門也能記（吐了、皮膚紅、看醫生…），可附照片。
+/// 對應 Supabase 的 journal_entries。
+@Model
+final class JournalEntry {
+    var id: UUID = UUID()
+    var userID: UUID = UUID()
+    var loggedAt: Date = Date()
+    var note: String?
+    var syncedAt: Date?
+
+    @Relationship(deleteRule: .cascade, inverse: \Photo.journal)
+    var photos: [Photo] = []
+
+    init(userID: UUID, note: String?, loggedAt: Date = Date()) {
+        self.id = UUID()
+        self.userID = userID
+        self.note = note
+        self.loggedAt = loggedAt
+    }
+}
+
+// MARK: - 照片
+
+/// 一張照片，掛在散步、便便或日記其中之一（對應 Supabase 的 photos 與 Storage 的 photos bucket）。
+///
+/// imageData 用 externalStorage：SwiftData 會把大檔另存成檔案，資料庫裡只留參照。
+/// 從雲端下載回來的照片一開始 imageData 是 nil，第一次顯示時才下載（PhotoThumb）。
+/// syncedAt == nil = 檔案和資料列都還沒上傳。
+@Model
+final class Photo {
+    var id: UUID = UUID()
+    var userID: UUID = UUID()
+    var takenAt: Date = Date()
+    var width: Int = 0
+    var height: Int = 0
+    @Attribute(.externalStorage) var imageData: Data?
+    var syncedAt: Date?
+
+    var walk: Walk?
+    var poop: Poop?
+    var journal: JournalEntry?
+
+    /// Storage 路徑。RLS 用第一層資料夾比對 auth.uid()::text（小寫），所以一定要小寫。
+    var storagePath: String { Self.storagePath(userID: userID, id: id) }
+
+    nonisolated static func storagePath(userID: UUID, id: UUID) -> String {
+        "\(userID.uuidString.lowercased())/\(id.uuidString.lowercased()).jpg"
+    }
+
+    init(userID: UUID, image: PreparedPhoto, takenAt: Date = Date()) {
+        self.id = UUID()
+        self.userID = userID
+        self.imageData = image.data
+        self.width = image.width
+        self.height = image.height
+        self.takenAt = takenAt
+    }
+
+    /// 從雲端同步下來的照片：只有資料，檔案等顯示時才下載
+    init(remoteID: UUID, userID: UUID, takenAt: Date, width: Int, height: Int) {
+        self.id = remoteID
+        self.userID = userID
+        self.takenAt = takenAt
+        self.width = width
+        self.height = height
+    }
+}
+
+/// 每筆紀錄最多幾張照片
+let maxPhotosPerRecord = 3
+
 // MARK: - 待同步的刪除
 
 /// 刪除散步的 outbox。本機的 Walk 一刪就沒了，「要去伺服器刪哪一筆」得另外記下來，
@@ -171,6 +250,23 @@ final class PendingDeletion {
 
     init(walkID: UUID, userID: UUID) {
         self.walkID = walkID
+        self.userID = userID
+    }
+}
+
+/// 散步以外的刪除 outbox（日記、單張照片）。跟 PendingDeletion 一樣，推成功就移除。
+/// kind = "journal"：刪 journal_entries 那一列（照片列由 FK cascade 清掉）
+/// kind = "photo"：刪 Storage 檔案與 photos 那一列
+@Model
+final class PendingRemoval {
+    var kind: String = "photo"
+    var recordID: UUID = UUID()
+    var userID: UUID = UUID()
+    var createdAt: Date = Date()
+
+    init(kind: String, recordID: UUID, userID: UUID) {
+        self.kind = kind
+        self.recordID = recordID
         self.userID = userID
     }
 }

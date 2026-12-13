@@ -84,6 +84,15 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
         </div>
 
         <ul class="space-y-2.5">
+          <!-- 日記（今日狀況，App 上新增） -->
+          <li v-for="j in g.journals" :key="j.id" class="card p-3.5">
+            <span class="flex items-center gap-1.5 font-semibold text-ai">
+              <Icon name="lucide:notebook-pen" /> {{ $t('pages.history.journal') }} · {{ timeLabel(j.logged_at) }}
+            </span>
+            <p v-if="j.note" class="mt-1.5 whitespace-pre-line text-sm text-ink">{{ j.note }}</p>
+            <PhotoStrip class="mt-2.5" :photos="j.photos" />
+          </li>
+
           <!-- 散步卡 -->
           <li
             v-for="w in g.walks"
@@ -127,6 +136,7 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
                 <p v-if="w.note" class="mt-2 flex items-center gap-1.5 text-xs text-muted">
                   <Icon name="lucide:sticky-note" class="shrink-0" /> {{ w.note }}
                 </p>
+                <PhotoStrip class="mt-2.5" :photos="[...w.photos, ...w.poops.flatMap((p) => p.photos)]" :size="56" />
               </div>
             </div>
           </li>
@@ -135,10 +145,13 @@ const hasAny = computed(() => (groups.value?.length ?? 0) > 0)
           <li
             v-for="p in g.strayPoops"
             :key="p.id"
-            class="card flex items-center justify-between px-3.5 py-2.5"
+            class="card px-3.5 py-2.5"
           >
-            <PoopPill :consistency="p.consistency" :color="p.color" />
-            <span class="text-xs text-muted">{{ timeLabel(p.logged_at) }}</span>
+            <div class="flex items-center justify-between">
+              <PoopPill :consistency="p.consistency" :color="p.color" />
+              <span class="text-xs text-muted">{{ timeLabel(p.logged_at) }}</span>
+            </div>
+            <PhotoStrip class="mt-2" :photos="p.photos" :size="56" />
           </li>
         </ul>
       </div>

@@ -390,6 +390,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Sniffari;
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves your walk share cards to Photos.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos of your dog or their poop to keep with your records.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Records your walk route and distance. Location is only tracked after you tap Start Walk.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -429,6 +430,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Sniffari;
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves your walk share cards to Photos.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos of your dog or their poop to keep with your records.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Records your walk route and distance. Location is only tracked after you tap Start Walk.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
